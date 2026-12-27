@@ -24,4 +24,4 @@ Its API rules ask desktop apps to go through their own backend. Ours is `scripts
 
 ## Tests
 
-`npm run test:app` uses stand-ins for every site (`tests/app/sites.mjs`) and never reaches the real ones. In debug builds, `EXILE_ARMOURY_SITES` sends every request except updates to another server.
+`npm run test:app` uses stand-ins for every site (`tests/app/sites.mjs`) and never reaches the real ones. In debug builds, `EXILE_ARMOURY_SITES` sends every request to another server, update checks included.

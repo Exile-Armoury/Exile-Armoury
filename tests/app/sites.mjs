@@ -49,13 +49,22 @@ const pictures = [
   `Test Bow\tWarden Bow\t${pictureAddress("Gone")}`,
 ];
 
+// The real one of 0.6.2's installer, so it is by the right key but for another file.
+const otherSignature =
+  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbUVCd1hJdjNUUGhJR29VVVJEcjR0M0VYNVdaeDNSV3hNaDdxMXBHbHV6M3ZZT0JlZGdLNnFGcDQxbzdBTWVtZ21Yd0V1eExqa0gwQ1BiRm5Ha1ZiY25ZOVcvQUxnNkE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzcxMTM4CWZpbGU6RXhpbGUgQXJtb3VyeV8wLjYuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC42LjIKR3M1T0hicVUvMVlFblE2YkNNT21waUZFUUtLazM2TlErWHJZSEg2MnZFYmxoenp0dmZ5bFVLcnRObzU5QXlrbEt0QytLNVFIaFRZMnN5TVhrQzJxQnc9PQo=";
+
 export async function startSites() {
   const requests = [];
   /** What each search asked for. */
   const queries = [];
   /** Tests change these to try other answers. */
-  const answers = { build: null, busy: false, amounts: null, limit: null };
+  const answers = { build: null, busy: false, amounts: null, limit: null, update: null };
   const answer = (path) => {
+    if (path === "/latest.json" && answers.update) {
+      const url = `http://127.0.0.1:${server.address().port}/setup.exe`;
+      return { version: answers.update, platforms: { "windows-x86_64": { signature: otherSignature, url } } };
+    }
+    if (path === "/setup.exe") return "not the installer that was signed";
     if (path.endsWith("/data/leagues")) return { result: [{ id: "Test League", realm: "poe2" }] };
     if (path.includes("/api/trade2/search/")) {
       return { id: "test", total: listings.length, result: listings.map((_, i) => String(i)) };
