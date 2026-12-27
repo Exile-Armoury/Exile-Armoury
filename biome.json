@@ -3,6 +3,7 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": { "includes": ["**", "!package-lock.json", "!src-tauri/gen", "!src-tauri/core/data", "!src/keywords.json"] },
   "formatter": { "useEditorconfig": true, "lineWidth": 120 },
+  "html": { "formatter": { "enabled": true } },
   "linter": {
     "rules": {
       "complexity": { "noImportantStyles": "off" },
@@ -12,6 +13,7 @@
   "overrides": [
     {
       "includes": ["tests/app/**"],
+      "html": { "formatter": { "enabled": true } },
       "linter": { "rules": { "correctness": { "noEmptyPattern": "off" } } }
     }
   ]
