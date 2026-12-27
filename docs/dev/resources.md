@@ -23,7 +23,7 @@ GGG was not accepting new API applications on 27 December 2026. When it does aga
 ## Building the app
 
 - [Tauri 2](https://v2.tauri.app/start/), and [signing for macOS](https://v2.tauri.app/distribute/sign/macos/)
-- [Windows design guidance](https://learn.microsoft.com/windows/apps/design/), and [title bars](https://learn.microsoft.com/windows/apps/design/basics/titlebar-design)
+- [Windows design guidance](https://learn.microsoft.com/windows/apps/design/), [title bars](https://learn.microsoft.com/windows/apps/design/basics/titlebar-design), and [when a window may take the keyboard](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-setforegroundwindow#remarks)
 - [Apple's Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), for the macOS version
 - [WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/): contrast and other accessibility rules
 - [Biome](https://biomejs.dev), [Playwright](https://playwright.dev) and [Cloudflare Workers](https://developers.cloudflare.com/workers/)

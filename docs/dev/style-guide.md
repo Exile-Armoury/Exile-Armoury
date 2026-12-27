@@ -10,6 +10,13 @@ Start with a mockup in plain HTML, CSS and JavaScript, and build it in the app o
 - Name it `<name>.local.html` in the top folder. Git ignores those, and `npm run dev` serves it at `http://localhost:1420/<name>.local.html`.
 - What the maintainer approves includes the wording.
 
+## Windows and macOS
+
+Follow Microsoft's guidance on Windows, and Apple's on macOS. [resources.md](resources.md) links both. Read the page about a control or pattern before you add or change one, and ask the maintainer where it disagrees with this guide.
+
+- What the system has too follows that system: title bar, menus, tray or menu bar, dialogs and shortcuts. Items, prices and colours look the same on both.
+- Take the keyboard only when the player just asked for it, such as by opening the app or clicking a box. Never for news, such as a price or an update, and never from a window they went to since.
+
 ## Colours and sizes
 
 `src/style.css` is the only place for them, so they aren't repeated here.
@@ -35,7 +42,6 @@ Start with a mockup in plain HTML, CSS and JavaScript, and build it in the app o
 - Settings uses switches, and changes apply at once. Don't confirm a change: the control shows it.
 - In a price check, what is about the item is a button with its number inside, and modifiers have checkboxes. One that is off keeps its number, in grey.
 - Buttons use the shared `button` styles, with a hover and a pressed state. One whose action takes a moment is disabled until it is done.
-- What Windows also has, such as the title bar and tray menu, follows Microsoft's design guidance.
 
 ## Wording
 
