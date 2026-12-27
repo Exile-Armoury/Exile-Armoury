@@ -162,7 +162,7 @@ Update Path of Building 2, run `node scripts/weapons.mjs "<PoB2 folder>"` and `n
 1. Run `npm run test:all`.
 2. Run `npm run test:live`.
 
-Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, add it to `CHANGELOG.md`, commit, then push a matching tag such as `v0.2.0`. GitHub updates the trade site's lists, runs the tests, builds the installer, signs it and publishes `latest.json`, which installed copies read.
+Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, add it to `CHANGELOG.md`, commit, then push a matching tag such as `v0.2.0`. GitHub updates the trade site's lists, runs the tests, builds the installer, signs it and publishes `latest.json`, which installed copies read. The release page shows that version's part of `CHANGELOG.md`, and the release fails without one.
 
 The lists tell the app everything the trade site can search for. The release job's log shows what was new or gone; the repo's own copy stays as it was. The release fails if the site has a kind of gear the app doesn't know, or no longer has something the app uses: fix that first. If the site refuses the three requests, the job warns and uses the repo's copy: don't work around it, and don't use another project's copy.
 
