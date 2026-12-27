@@ -66,7 +66,7 @@
     }
   },
   "bundle": {
-    "publisher": "InstyleVII",
+    "publisher": "Exile Armoury",
     "license": "MIT",
     "active": true,
     "targets": ["nsis"],
