@@ -2,7 +2,8 @@
 
 use armoury_core::Listings;
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -118,12 +119,17 @@ impl Settings {
             .unwrap_or_default()
     }
 
+    /// Replaces the file in one step, so closing the app or losing power can't leave half of it.
     pub fn save(&self, file: &Path) -> Result<(), String> {
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         if let Some(dir) = file.parent() {
             fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        fs::write(file, text).map_err(|e| format!("Unable to save settings: {e}"))
+        let new = file.with_extension("new");
+        File::create(&new)
+            .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
+            .and_then(|_| fs::rename(&new, file))
+            .map_err(|e| format!("Unable to save settings: {e}"))
     }
 }
 
@@ -149,5 +155,20 @@ mod tests {
         }
         fs::remove_file(&file).unwrap();
         assert!(Settings::load(&file).compare, "a missing file");
+    }
+
+    #[test]
+    fn saving_never_leaves_half_a_file() {
+        let file = std::env::temp_dir().join(format!("armoury-saving-{}", std::process::id()));
+        let settings = Settings::default();
+        settings.save(&file).unwrap();
+        let whole = fs::read_to_string(&file).unwrap();
+        std::thread::scope(|scope| {
+            let saving = scope.spawn(|| (0..100).for_each(|_| settings.save(&file).unwrap()));
+            while !saving.is_finished() {
+                assert_eq!(fs::read_to_string(&file).unwrap(), whole);
+            }
+        });
+        fs::remove_file(&file).unwrap();
     }
 }
