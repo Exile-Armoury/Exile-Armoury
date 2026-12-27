@@ -1,0 +1,6 @@
+#!/bin/sh
+# Takes credits for AI assistants out of commit messages: some tools add them whatever AGENTS.md says.
+# People's own Co-Authored-By lines stay. `npm install` turns this on.
+names='claude|anthropic|copilot|codex|openai|chatgpt|gemini|cursoragent|cursor\.com|devin-ai|aider|windsurf'
+kept=$(grep -viE "^[a-z-]+-by:.*($names)|generated (with|by) .*($names)" "$1")
+printf '%s\n' "$kept" > "$1"

@@ -6,6 +6,7 @@
   "repository": "github:exile-armoury/exile-armoury",
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || exit 0",
     "trade": "node scripts/trade.mjs",
     "dev": "vite",
     "build": "tsc && vite build && node scripts/licenses.mjs",
