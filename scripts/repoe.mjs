@@ -59,7 +59,9 @@ const usable = (id) => {
 const meanings = {};
 for (const [id, { term, definition }] of all) {
   if (!usable(id)) continue;
-  const text = definition.replace(/\r/g, "").replace(/<[^>]*>\{?|\}/g, "");
+  // Without markup, such as <red>{Strength}: each part after a "<" starts with the rest of its tag.
+  const [start, ...rest] = definition.split("<");
+  const text = [start, ...rest.map((part) => part.slice(part.indexOf(">") + 1))].join("").replace(/[\r>{}]/g, "");
   meanings[id] = [term, text.trim()];
 }
 

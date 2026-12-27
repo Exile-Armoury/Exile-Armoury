@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 const MAX_CODE: usize = 2 * 1024 * 1024;
 
 /// A server for tests to use instead of the real sites. Released builds never have one.
-fn stand_in() -> Option<String> {
+pub fn stand_in() -> Option<String> {
     let given = std::env::var("EXILE_ARMOURY_SITES").ok();
     given.filter(|_| cfg!(debug_assertions))
 }

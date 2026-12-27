@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { el } from "./dom";
 import { itemTitle, mainProperties, propertyText, slotLabel, titleCase } from "./item";
 import { keyWordText } from "./keywords";
-import { $, attempt, say, sidePanel, textButton } from "./page";
+import { $, arrowKeys, attempt, markCard, openCard, say, sidePanel, textButton } from "./page";
 import { itemPicture } from "./pictures";
 import { type Checked, checkedList, hasPrice, lastPrice, pricePanel } from "./prices";
 import { mainReason, type Report, reportDetails, reportHead, verdictLine } from "./report";
@@ -33,6 +33,7 @@ const SIZE = 100;
 const section = $("#history");
 const cards = $("#cards");
 const showPanel = sidePanel(section);
+arrowKeys(section.querySelector<HTMLElement>(".list")!);
 /** Newest first. */
 let entries: Entry[] = [];
 let shown: Entry | undefined;
@@ -75,11 +76,13 @@ function draw(entry: Entry) {
   const card = smallCard(entry);
   card.addEventListener("click", () => {
     show(entry);
-    section.classList.add("open");
+    openCard(section, card);
   });
-  card.ariaCurrent = String(entry === shown);
+  markCard(card, entry === shown);
+  const hadFocus = !!entry.card && entry.card === document.activeElement;
   entry.card?.replaceWith(card);
   entry.card = card;
+  if (hadFocus) card.focus();
   return card;
 }
 
@@ -117,10 +120,10 @@ function setButtons({ slots, name, text }: Report) {
 }
 
 function show(entry: Entry | undefined) {
-  if (shown) shown.card.ariaCurrent = "false";
+  if (shown) markCard(shown.card, false);
   shown = entry;
   if (!entry) return showPanel(null);
-  entry.card.ariaCurrent = "true";
+  markCard(entry.card, true);
   const { report, prices } = entry;
   const card = el("article", `card ${options.compare ? `report ${report.verdict}` : `item ${report.rarity}`}`);
   card.append(reportHead(report, options.compare));

@@ -1,6 +1,6 @@
 // How items look, wherever they are shown.
 
-import { el } from "./dom";
+import { asHeading, el } from "./dom";
 import { explain, keyWordText } from "./keywords";
 import { itemPicture } from "./pictures";
 
@@ -60,7 +60,7 @@ export function itemHead(item: ItemName, answer?: HTMLElement, picture = true) {
   const head = el("div", "head");
   const text = el("div");
   if (answer) text.append(answer);
-  text.append(itemTitle(item));
+  text.append(asHeading(itemTitle(item), 2));
   if (picture) head.append(itemPicture(item));
   head.append(text);
   return head;
@@ -69,7 +69,7 @@ export function itemHead(item: ItemName, answer?: HTMLElement, picture = true) {
 /** The heading of a section, with what its columns on the right are. */
 export function sectionHeading(text: string | HTMLElement, ...columns: string[]) {
   const heading = el("div", "group");
-  heading.append(text instanceof HTMLElement ? text : el("div", "", text));
+  heading.append(asHeading(text instanceof HTMLElement ? text : el("div", "", text), 3));
   for (const column of columns) heading.append(el("div", "column", column));
   return heading;
 }

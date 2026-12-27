@@ -32,6 +32,8 @@ interface Settings {
   lowestRoll: string;
   account: string;
   checkUpdates: boolean;
+  /** The same as Start with Windows until the user changes it. */
+  startMinimized: boolean | null;
   /** "tiles" or "list". */
   historyView: string;
 }
@@ -60,6 +62,7 @@ const textSize = $<HTMLSelectElement>("#text-size");
 const theme = $<HTMLSelectElement>("#theme");
 const systemLight = matchMedia("(prefers-color-scheme: light)");
 const autostart = $<HTMLInputElement>("#autostart");
+const startMinimized = $<HTMLInputElement>("#start-minimized");
 const checkUpdates = $<HTMLInputElement>("#check-updates");
 const mode = $<HTMLSelectElement>("#mode");
 const compare = $<HTMLInputElement>("#compare");
@@ -236,6 +239,7 @@ async function refresh() {
   ({ version, update: available } = status);
   showUpdate();
   autostart.checked = await isEnabled();
+  startMinimized.checked = settings.startMinimized ?? autostart.checked;
   return status;
 }
 
@@ -272,9 +276,10 @@ systemLight.addEventListener("change", applyAppearance);
 autostart.addEventListener("change", () =>
   attempt(async () => {
     await (autostart.checked ? enable() : disable());
-    say("");
+    await save({ startMinimized: null }); // on or off with it
   }),
 );
+startMinimized.addEventListener("change", () => attempt(() => save({ startMinimized: startMinimized.checked })));
 $("#choose-folder").addEventListener("click", () =>
   attempt(async () => {
     const folder = await open({ directory: true, title: "Choose your data folder" });

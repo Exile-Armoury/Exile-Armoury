@@ -1,6 +1,6 @@
 //! Checks GitHub for new versions. Nothing is installed until the user clicks the button.
 
-use crate::App;
+use crate::{import, App};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -13,7 +13,15 @@ const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
 
 async fn find(app: &AppHandle) -> Result<Option<Update>, String> {
     let problem = |e| format!("Unable to check for updates: {e}");
-    app.updater()
+    let mut updater = app.updater_builder();
+    // Only in tests. The signature is still checked with the app's own key.
+    if let Some(server) = import::stand_in() {
+        let latest = format!("{server}/latest.json");
+        let latest = latest.parse().expect("tests give a full address");
+        updater = updater.endpoints(vec![latest]).map_err(problem)?;
+    }
+    updater
+        .build()
         .map_err(problem)?
         .check()
         .await

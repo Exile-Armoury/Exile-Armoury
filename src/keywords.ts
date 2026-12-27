@@ -111,7 +111,7 @@ function coloured(text: string) {
   return pieces;
 }
 
-/** Marks something as a keyword, so that pointing to it explains it. */
+/** Marks something as a keyword, so that pointing to it explains it. `sidePanel` lets the keyboard reach it. */
 export function explain(node: HTMLElement, id: string) {
   if (meanings[id]) node.dataset.keyword = id;
   return node;
@@ -135,6 +135,7 @@ function explanation(id: string, family: string) {
   const [term, meaning] = meanings[id];
   const tip = el("div", "tip");
   tip.setAttribute("role", "tooltip");
+  tip.id = "tip";
   tip.append(el("div", `${family} title`, term));
   // [Id|text] and [Id] link to other keywords.
   const plain = meaning.replace(
@@ -145,33 +146,50 @@ function explanation(id: string, family: string) {
   return tip;
 }
 
-/** Explains the keyword the pointer rests on. `makeRoom` is for a window that can be too low for it. */
+/** Explains the keyword the pointer rests on, or the keyboard is at. `makeRoom` is for a window that can be too low for it. */
 export function explainKeywords(makeRoom?: (height: number) => void) {
   let waiting = 0;
   let tip: HTMLElement | undefined;
+  let explained: HTMLElement | undefined;
   const hide = () => {
     clearTimeout(waiting);
     tip?.remove();
-    tip = undefined;
+    explained?.removeAttribute("aria-describedby");
+    tip = explained = undefined;
   };
-  document.addEventListener("mouseover", ({ target }) => {
-    const word = (target as Element).closest<HTMLElement>("[data-keyword]");
+  const show = (word: HTMLElement) => {
+    if (!word.isConnected) return;
+    const family = [...word.classList].find((name) => name !== "word" && name !== "badge") ?? "";
+    tip = explanation(word.dataset.keyword!, family);
+    document.body.append(tip);
+    explained = word;
+    word.setAttribute("aria-describedby", tip.id); // screen readers read it too
+    const { offsetWidth: width, offsetHeight: height } = tip;
+    if (height + 8 > innerHeight) makeRoom?.(height + 8);
+    const { left, top, bottom } = word.getBoundingClientRect();
+    const below = bottom + 6 + height <= innerHeight - 4 || top < innerHeight - bottom;
+    const place = below ? bottom + 6 : top - height - 6;
+    tip.style.left = `${Math.max(4, Math.min(left, innerWidth - width - 4))}px`;
+    tip.style.top = `${Math.max(4, Math.min(place, Math.max(innerHeight, height + 8) - height - 4))}px`;
+  };
+  const wait = (word: HTMLElement | null) => {
     hide();
-    if (!word) return;
-    waiting = setTimeout(() => {
-      if (!word.isConnected) return;
-      const family = [...word.classList].find((name) => name !== "word" && name !== "badge") ?? "";
-      tip = explanation(word.dataset.keyword!, family);
-      document.body.append(tip);
-      const { offsetWidth: width, offsetHeight: height } = tip;
-      if (height + 8 > innerHeight) makeRoom?.(height + 8);
-      const { left, top, bottom } = word.getBoundingClientRect();
-      const below = bottom + 6 + height <= innerHeight - 4 || top < innerHeight - bottom;
-      const place = below ? bottom + 6 : top - height - 6;
-      tip.style.left = `${Math.max(4, Math.min(left, innerWidth - width - 4))}px`;
-      tip.style.top = `${Math.max(4, Math.min(place, Math.max(innerHeight, height + 8) - height - 4))}px`;
-    }, REST);
+    if (word) waiting = setTimeout(show, REST, word);
+  };
+  const atKeyboard = () => document.querySelector<HTMLElement>("[data-keyword]:focus-visible");
+  document.addEventListener("mouseover", ({ target }) =>
+    wait((target as Element).closest<HTMLElement>("[data-keyword]")),
+  );
+  document.addEventListener("focusin", () => {
+    hide();
+    const word = atKeyboard();
+    if (word) show(word);
   });
-  for (const type of ["mousedown", "scroll", "blur"]) addEventListener(type, hide, { capture: true, passive: true });
+  document.addEventListener("keydown", ({ key }) => {
+    if (key === "Escape") hide();
+  });
+  // Moving to a keyword can scroll to it, so its explanation comes back in the right place.
+  addEventListener("scroll", () => wait(atKeyboard()), { capture: true, passive: true });
+  for (const type of ["mousedown", "blur"]) addEventListener(type, hide, { capture: true, passive: true });
   document.documentElement.addEventListener("mouseleave", hide);
 }

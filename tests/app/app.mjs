@@ -67,9 +67,8 @@ async function connect(port) {
       const pages = browser.contexts().flatMap((context) => context.pages());
       const named = {};
       for (const page of pages) named[await page.title()] = page;
-      if (named["Exile Armoury"] && named["Exile Armoury Overlay"]) {
-        return { browser, main: named["Exile Armoury"], overlay: named["Exile Armoury Overlay"] };
-      }
+      const [main, overlay, menu] = ["", " Overlay", " Menu"].map((name) => named[`Exile Armoury${name}`]);
+      if (main && overlay && menu) return { browser, main, overlay, menu };
       await browser.close();
     } catch (error) {
       if (tries > 60) throw error;
@@ -127,7 +126,7 @@ export const test = base.extend({
     running.stderr.on("data", (text) => (output += text));
     const closed = new Promise((resolve) => running.once("exit", resolve));
     try {
-      const { browser, main, overlay } = await connect(port).catch((error) => {
+      const { browser, main, overlay, menu } = await connect(port).catch((error) => {
         const state = running.exitCode === null ? "is still running" : `exited with code ${running.exitCode}`;
         throw new Error(
           `The app ${state}, but its windows can't be reached. ${webViews()}\n${output}\n${error.message}`,
@@ -138,7 +137,8 @@ export const test = base.extend({
       const errors = [];
       for (const page of [main, overlay]) page.on("pageerror", (error) => errors.push(error));
       const tab = (name) => main.locator(`[data-tab=${name}]`).click();
-      await use({ main, overlay, tab, folder, saved: () => JSON.parse(readFileSync(file, "utf8")) });
+      const saved = () => JSON.parse(readFileSync(file, "utf8"));
+      await use({ main, overlay, menu, tab, folder, saved, pid: running.pid });
       await browser.close();
       if (errors.length) throw errors[0];
     } finally {

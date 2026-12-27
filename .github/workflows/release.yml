@@ -18,6 +18,16 @@ jobs:
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME but app version $version" }
+      # The release page shows this version's part of the changelog.
+      - name: Get the release notes
+        shell: pwsh
+        run: |
+          $version = [regex]::Escape($env:GITHUB_REF_NAME.TrimStart("v"))
+          $changelog = Get-Content CHANGELOG.md -Raw
+          $notes = [regex]::Match($changelog, "(?ms)^## $version(?!\S)[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (!$notes) { throw "CHANGELOG.md has nothing for $env:GITHUB_REF_NAME" }
+          Set-Content "$env:RUNNER_TEMP/notes.md" $notes
+          $notes
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -61,4 +71,4 @@ jobs:
               }
             }
           } | ConvertTo-Json -Depth 5 | Set-Content latest.json
-          gh release create $env:GITHUB_REF_NAME Exile-Armoury-setup.exe latest.json --title "Exile Armoury $env:GITHUB_REF_NAME" --generate-notes
+          gh release create $env:GITHUB_REF_NAME Exile-Armoury-setup.exe latest.json --title "Exile Armoury $env:GITHUB_REF_NAME" --notes-file "$env:RUNNER_TEMP/notes.md"

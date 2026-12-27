@@ -1,169 +1,84 @@
 # Agent Rules: Exile Armoury
 
-A Windows desktop toolkit for Path of Exile 2: Tauri 2, Rust, and plain TypeScript with Vite.
-These rules are for every AI assistant. Change them here, not in tool-specific files. `CLAUDE.md` only points here, and tools such as Antigravity read this file directly. Keep it under 24,000 bytes, because Antigravity cuts off the rest.
+A Windows desktop toolkit for Path of Exile 2: Tauri 2, Rust, and plain TypeScript with Vite. These rules are for every AI assistant. `CLAUDE.md` only points here.
 
 ## Starting out
 
-1. Set up the project as the [README](README.md#development) describes: Rust, Node.js, the Visual Studio C++ Build Tools, then `npm install`.
-2. Work on the release branch (now `next-release`), and check `git status` and `git log` first: another assistant may have left work there.
-3. The Unreleased part of `CHANGELOG.md` lists what has changed since the last release.
+- Work on the release branch (now `next-release`). Check `git status` and `git log` first: another assistant may have left work there.
+- What the next assistant needs to know belongs in this repo, not only in one assistant's memory. Private notes don't: the repo is public.
 
-Anything the next assistant needs to know belongs in this repo, not only in one assistant's memory. Private notes don't: the repo is public.
+## Read first
+
+Read the matching document before you change any of these:
+
+- **What users see, or any text they read:** [docs/dev/style-guide.md](docs/dev/style-guide.md)
+- **Saved files, characters or `src-tauri/template/`:** [docs/dev/data-folder.md](docs/dev/data-folder.md)
+- **Anything that goes online, or a trade site search:** [docs/dev/online.md](docs/dev/online.md)
+- **The changelog, a release or a game patch:** [docs/dev/releasing.md](docs/dev/releasing.md)
+
+[docs/dev/resources.md](docs/dev/resources.md) links the official rules and documentation for everything the app builds on.
 
 ## Layout
 
-| Path                                                 | Contents                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src-tauri/core/`                                    | Item parsing and comparison rules. Pure Rust: no UI, OS or file access                                                                                                                                                                                              |
-| `src-tauri/src/lib.rs`                               | App setup, clipboard watcher, tray, commands                                                                                                                                                                                                                        |
-| `src-tauri/core/src/trade.rs`                        | Price checks: what to search the trade site for                                                                                                                                                                                                                     |
-| `src-tauri/core/src/estimate.rs`, `listing.rs`       | Price checks: estimating a price, and reading the items in listings                                                                                                                                                                                                 |
-| `src-tauri/core/src/market.rs`                       | Price checks: matching currency and uniques to poe.ninja's prices                                                                                                                                                                                                   |
-| `src-tauri/src/prices.rs`                            | Price checks: searching the trade site within its limits                                                                                                                                                                                                            |
-| `src-tauri/src/titlebar.rs`                          | The title bar's buttons and snap layouts                                                                                                                                                                                                                            |
-| `src-tauri/src/ninja.rs`                             | Price checks: going prices and exchange rates, from the prices GitHub collected                                                                                                                                                                                     |
-| `src-tauri/src/pictures.rs`, `core/src/pictures.rs`  | Pictures of items and currency, from RePoE                                                                                                                                                                                                                          |
-| `src-tauri/core/data/weapons.tsv`                    | Weapon damage by type, made by `scripts/weapons.mjs`                                                                                                                                                                                                                |
-| `src-tauri/core/data/mods.tsv`, `bases.tsv`          | Modifier tiers and item types, made by `scripts/mods.mjs`                                                                                                                                                                                                           |
-| `src-tauri/core/data/trade.tsv`, `trade-filters.tsv` | Every modifier, category and filter the trade site can search for, made by `scripts/trade.mjs`                                                                                                                                                                      |
-| `src-tauri/core/data/pictures.tsv`                   | Which picture each currency has, also made by `scripts/trade.mjs`                                                                                                                                                                                                   |
-| `src-tauri/core/data/art.tsv`, `src/keywords.json`   | Where the picture of each item type is, and the game's keywords with their meanings, made by `scripts/repoe.mjs`                                                                                                                                                    |
-| `src-tauri/src/characters.rs`                        | Adding and switching characters                                                                                                                                                                                                                                     |
-| `src-tauri/src/data.rs`                              | With `characters.rs`, the only code that touches the data folder                                                                                                                                                                                                    |
-| `src-tauri/template/`                                | The files an AI assistant needs, added to the data folder. Its `AGENTS.md` is for players' assistants, not for this repo                                                                                                                                            |
-| `src-tauri/src/assistant.rs`                         | Prices and the trade guide in the data folder, for AI assistants                                                                                                                                                                                                    |
-| `scripts/prices.mjs`, `.github/workflows/prices.yml` | Collecting poe.ninja's prices for everyone, about hourly, on the `prices` branch. GitHub skips most scheduled runs, so `service/` starts it from Cloudflare, on the hour                                                                                            |
-| `src-tauri/src/import.rs`                            | Importing from import codes, and pobb.in and poe.ninja links                                                                                                                                                                                                        |
-| `src-tauri/src/updates.rs`                           | Checking for and installing updates                                                                                                                                                                                                                                 |
-| `src-tauri/src/windows.rs`                           | Showing windows without taking focus from the game                                                                                                                                                                                                                  |
-| `tests/app/`                                         | Tests that run the real app                                                                                                                                                                                                                                         |
-| `src/`                                               | Interface: `main.ts` (window and Settings), `history.ts`, `gear.ts`, `popup.ts` (overlay) and `menu.ts` (tray menu). The rest is shared: `report.ts`, `prices.ts`, `item.ts`, `keywords.ts` (colours and meanings), `pictures.ts`, `page.ts` (the main window only) |
+Most files start with a comment that says what they do. What that doesn't tell you:
 
-## Data folder contract
-
-By default this is `Exile Armoury` in Documents. Users can choose their own in Settings. Versions up to 0.3.0 used `data` next to the app's settings: its characters are copied over once. Changing this breaks existing folders.
-
-Each character has a folder, `characters/<name>/`, and `characters/active.txt` names the one being played. The list of characters is whatever folders are there. In each:
-
-- `notes/current-build.xml`: the imported build. The app's only copy.
-- `notes/gear/<slot>.txt`: read and write. Raw item text as copied from the game.
-- `notes/gear/changed.txt`: the slots changed in the app since the build was imported.
-- `notes/current-build.md`: a summary, written when the build or gear changes, for AI assistants to read.
-- `notes/character.md`: read only. Uses the `Fire/Cold/Lightning/Chaos res` table rows.
-- `guides/`: for the player and their assistant. The app doesn't read it.
-
-In the top folder, for every character, the app replaces the files in `prices/` (poe.ninja's prices, see `assistant.rs`) and `trade/` (how to search the trade site, with its lists). Assistants only give players links to searches: they never search themselves. The same goes for the player's stash: the player opens the search and copies items over. The app doesn't scan it.
-
-Folders chosen in 0.3.0 and earlier have one character straight in the data folder, with the same `notes` inside. It stays there and keeps working (the maintainer's private repo, `poe2-helper`, is one).
-
-When there is a build, it replaces `character.md` and `notes/gear/`, except for:
-
-- slots in `changed.txt`. One without a saved item is empty
-- a saved copy of the same weapon, because builds don't include weapon damage and ours is an estimate
-
-The files in `src-tauri/template/` are added to the default folder, and to any other when it is chosen, so that any AI assistant can work there. Files the player changed are never replaced. `AGENTS.md` and `README.md` are brought up to date if they are still exactly as an older version added them: when changing those two, add the released text to `template/old/` and `OLD` in `data.rs`. The app owns the build and gear, and the assistant owns `character.md` and `guides/`: each thing has one writer, so don't store it twice.
-
-## Names
-
-Use one name for each thing, in the app, its messages and the docs:
-
-- **import code**: the text PoB2 generates to share a build. Not "export code" or "build code".
-- **data folder**: where gear is saved.
-- **Overlay**, **Overlay and App** and **App**: where item results show, in Settings and the tray. The code calls the overlay `popup`.
-- **Set as …**: the button that saves an item as the one you're wearing.
-
-Use Title Case for headings, setting names, options, buttons and menu items. Use sentence case for sentences, such as notes and messages.
-
-## Interface text
-
-The README and other public docs use the same tone. Keep the README a general overview, and put details in `docs/guide.md`.
-
-- **Show the maintainer the exact wording first**, with the old wording next to it, and wait for approval before adding or changing any text users see: labels, helper text, placeholders, tooltips, messages and errors.
-- Write in a formal, neutral tone: "and" rather than "&", no contractions, chatty phrases or exclamation marks.
-- Less is more. Add helper text only for what the name and options don't already say, and keep it to one short, direct phrase. Most settings need none.
-
-## Design patterns
-
-Use these everywhere, so the overlay, History, Gear and Settings look like one app:
-
-- **Answer first:** a panel starts with its verdict or price in large text, then why, then the details in grey. One about an item has `itemHead`: the picture, the answer and the name.
-- **Lists and panels:** History and Gear show small cards, all the same size, with the open one in a panel on the right (`.split`). In a narrow window the panel takes their place, with **Back**. The left edge of a card is its verdict. In Gear and the overlay's price check it is the rarity.
-- **One order:** an item, its price check and a listing all have the item itself, defences or damage, implicit, prefixes, then suffixes. No empty rows.
-- **Prices** are one number with the currency's picture and full name (`priceText`). "~" is only for our own estimates.
-- **Keywords** come from `keyWordText`, never coloured by hand. A phrase such as "Attack Cold Damage" has one colour, and pointing at it shows the game's own explanation.
-- **One set of columns:** tables use `.table`: kind, name, numbers, then tier or change. Headings come from `sectionHeading`, which names the number columns. A minimum is always under Min.
-- **On or off:** a switch in Settings, where changes apply at once. In a price check, buttons for what is about the item (blue outline when on), with its number to change inside, and checkboxes for modifiers. One that is off keeps its number, in grey.
-- **Buttons respond:** each has a hover and a pressed state, from the shared `button` styles. One whose action takes a moment is disabled until it is done, such as **Search** and **Open in Browser**.
-- **Badges** (`.badge`) for states such as Corrupted, Fractured or Outlier.
-- **Grey, never faded:** use `--muted` for what is off. Text keeps a contrast of 4.5:1, and is at least 12px, or 14px in semibold.
-- **Colour is never the only sign:** pair it with a word, a heading or ⚠.
-- Semibold, not bold. Do not confirm a setting that was changed: the control shows it.
+- `src-tauri/core/` is pure Rust, with no UI, OS or file access. New item rules go there, with a test.
+- `src-tauri/core/data/` and `src/keywords.json` are made by `scripts/`. Never edit them by hand.
+- `src-tauri/src/windows.rs` and `src-tauri/src/titlebar.rs` are for Windows-only code.
+- `src/popup.ts` is the overlay. The code calls it `popup`, and users only see "Overlay".
+- `src-tauri/template/` is copied to players' data folders. Its `AGENTS.md` is for their assistants, not for this repo.
+- `service/` and `.github/workflows/prices.yml` collect prices for everyone, on the `prices` branch.
 
 ## Rules
 
-- **Follow [GGG's third-party rules](https://www.pathofexile.com/developer/docs#policy):** read the clipboard only, once per copy, and only while the game is the active window. The one other read is when the user right-clicks the Import Code box. While the overlay is open it may claim Esc and watch for clicks. Clicks on a price check stay in the overlay. Never block other clicks or any other key, except while the player types in the overlay. Never send input to the game, read its memory or automate play.
-- **Never take focus from the game** when showing results or when the overlay is clicked. The one exception is a click on a box to type in, and the game gets the keyboard back straight after. Don't use Tauri's `set_focus()` on the overlay: it can press Alt, which the game would receive.
-- The trade site's API (`/api/trade2`) is the only undocumented GGG endpoint to use, and only from `prices.rs`: for a search the player clicked, never just because an item was copied, always through its rate limiter, and with the app's own user agent. The one exception is `npm run trade`, which GitHub runs once for each release to read the site's lists of filters, modifiers and currency, once each. The app itself never does. Never search in the background, and never message sellers or buy anything. Don't use another app's OAuth client. Direct character sync needs our own registered client.
-- Keep trade site searches simple and easy to read. Optimize one only when there is a reason, such as the site refusing it as too complex, and never in a way that breaks easily when the site changes. Cheap habits are fine: "and" rather than "count" when everything is needed, and no filters that can't matter.
-- New rules go in `core` with a test. Real item text makes the best test case.
+Protecting players:
+
+- **Follow [GGG's third-party rules](https://www.pathofexile.com/developer/docs#policy).** Read the clipboard once per copy, only while the game is the active window, or when the user right-clicks the Import Code box. Never send input to the game, read its memory or files, or automate play.
+- While the overlay is open it may claim Esc and watch for clicks. Never block any other key or click, except while the player types in the overlay.
+- Search the trade site only when the player clicks, and only through the rate limiter in `src-tauri/src/prices.rs`.
+- Never get prices from poe.ninja in the app. They come from the `prices` branch.
+- Never install an update without a click.
 - Item text is untrusted: show it with `textContent`, never `innerHTML`.
-- Don't guess game numbers or item formats. Ask for a real copied item.
-- The app only goes online for updates (`updates.rs`), for the data folder's prices once a league is chosen and Price Check is on (`ninja.rs`, at most every 15 minutes, from this repo's `prices` branch), for pictures of the items and currency shown (`pictures.rs`, from `repoe-fork.github.io`, each once and then kept; never put game art in this repo or the installer), for trade site prices once a league is chosen (`prices.rs`, which also lists the leagues when Settings opens with Price Check on), and for a pobb.in or poe.ninja link the user just pasted (`import.rs`). Never get prices from poe.ninja in the app: its [API rules](https://poe.ninja/docs/api) ask desktop apps to go through their own backend, which is the `prices` branch here. Its prices change about hourly, so don't collect them more often. Check a site's terms before adding it: Maxroll's don't allow automated downloads without permission. Never install an update without a click, and never fetch builds in the background.
-- Credit code or data taken from other projects in `THIRD-PARTY.md`.
-- This repo is public: no real names, emails, PC paths, keys or personal builds in code, tests or commits.
-- Use the latest stable version of tools and libraries, and look it up rather than rely on memory. Say so first when an older one is the better choice.
-- Follow the operating system's own guidelines for everything it shows, such as the title bar, tray and startup entry. Keep Windows-only code separate, so that a macOS version stays possible.
-- Keep dependencies few, and ask before adding one. Playwright and Biome are only for development and aren't shipped.
-- `rust-toolchain.toml` and `.node-version` set the Rust and Node.js versions, here and on GitHub. Dependabot proposes new Rust versions; move Node.js to each new long-term release by hand.
 
-## Commands
+Protecting the project:
 
-- `npm run format`: formats every file, and sorts imports
-- `npm run check`: builds the interface, and checks formatting and code with [Biome](https://biomejs.dev), rustfmt and Clippy
-- `npm test`: rules tests, which also run on Linux
-- `npm run test:rust`: all Rust tests
-- `npm run test:app`: builds the app and tests it, offline
-- `npm run test:all`: all of the above
-- `npm run test:live`: one search on the real trade site
-- `npm run tauri dev`: run the app with live reload
-- `npm run tauri build`: build the installer into `src-tauri/target/release/bundle/nsis/`
+- No personal information (PII) or keys in anything public: code, tests, commits, pull requests and issues. That includes real names, emails, account names, PC paths and personal builds.
+- No game art in the repo or the installer.
+- Never replace the updater's `pubkey` in `src-tauri/tauri.conf.json`: installed copies would refuse every later update.
+- Don't guess game numbers or item formats. Ask for a real copied item, which also makes the best test.
 
-To try it without touching real settings, set `EXILE_ARMOURY_CONFIG` to a scratch folder. Set `EXILE_ARMOURY_ANY_WINDOW=1` to accept copies from any window, not just the game. In debug builds, `EXILE_ARMOURY_SITES` sends every website request except updates to another server, and `EXILE_ARMOURY_TEST_PORT` lets Playwright connect.
+## Ask the maintainer first
 
-## Commits
+- **Text users see:** show the exact new wording next to the old, and wait for approval.
+- **Anything from outside this repo:** a library, GitHub Action, tool or repository, or code or data copied from one. Ask before you install, run or copy it. Say what it is for, why what we have isn't enough, and what you checked: its exact name and publisher, licence, upkeep, known vulnerabilities, what else it brings in, and whether it runs anything when installed. Once approved, use the latest stable version (look it up), pin it, and credit it in `THIRD-PARTY.md`.
+- **Merging into `main`.**
 
-Commit at natural points as the work goes, on the release branch (now `next-release`), once the tests for that change pass. Never merge into `main` until the maintainer says so.
+## Goals
 
-## Which tests to run
+- **A small app.** Before adding a library, data or pictures, look for a way without it. Say how much a change adds if it makes the installer noticeably larger.
+- **A macOS version by 1.0.** Keep Windows-only code in its own files, and prefer what works on both.
+- **Our own GGG API key,** once GGG accepts applications again. Never use another app's.
 
-Save builds and full test runs for a finished batch of changes, not each one. While working, run only the quickest check that covers the change, such as `npm test` for item rules. Build a copy for the maintainer to try when they ask, or when a batch is ready.
+## Commands and tests
 
-Run only what the change needs. Everything runs before a release.
+Run only what the change needs, and save full runs for a finished batch.
 
-| Change                                      | Run                                               |
-| ------------------------------------------- | ------------------------------------------------- |
-| Wording, docs                               | `npm run check`                                   |
-| Layout, styles                              | The same, and a look at the screen                |
-| Rules, saved data                           | `npm run check` and `npm run test:rust`           |
-| Windows, settings, item views, price checks | `npm run check` and `npm run test:app`            |
-| A release                                   | `npm run test:all`, then `npm run test:live` once |
+- Before every commit: `npm run format`, then `npm run check`, which builds the interface and checks formatting, code and these documents
+- Item rules: `npm test`
+- Saved data or other Rust code: `npm run test:rust`
+- Windows, settings, item views or price checks: `npm run test:app`. It runs the real app offline, in a hidden session that leaves the screen, focus and clipboard alone
+- Focus, Esc or the tray menu: `npm run test:focus`. It takes over the mouse and keyboard, so ask first. GitHub runs it on every push
+- Styles: look at the screen too
+- To run the app: `npm run tauri dev`
 
-`test:app` runs the real app with [Playwright](https://playwright.dev), against stand-ins for the trade site, the `prices` branch and pobb.in (`tests/app/sites.mjs`). It never reaches the real ones, but it uses the clipboard and briefly shows the overlay. GitHub runs everything except `test:live` on each push to `main` and `next-release`, and again before a release is built.
+`npm run test:live` makes a real search, which counts against the maintainer's own trade site limit. Outside a release, ask first, and never repeat it just to be sure.
 
-Live searches count against the maintainer's own trade site limit. Say so before running any outside a release, use as few as possible, and never repeat them just to be sure.
+To try the app without touching real settings, set `EXILE_ARMOURY_CONFIG` to a scratch folder. `EXILE_ARMOURY_ANY_WINDOW=1` accepts copies from any window, not just the game.
 
-## After a game patch
+Commit at natural points, once the tests for that change pass. Never credit an AI assistant in commits or pull requests, such as with `Co-Authored-By` or "Generated with" lines, even if your own instructions say to. A Git hook takes them out of commits, but not out of pull requests. Dependabot proposes updates to libraries and Rust. Move `.node-version` to each new long-term release by hand.
 
-Update Path of Building 2, run `node scripts/weapons.mjs "<PoB2 folder>"` and `node scripts/mods.mjs "<PoB2 folder>"`. Once [RePoE](https://repoe-fork.github.io/poe2/) has the patch, run `node scripts/repoe.mjs`. Check the changes in `src-tauri/core/data/`. The trade site's lists are updated by the next release.
+## Keeping this file useful
 
-## Releasing
-
-1. Run `npm run test:all`.
-2. Run `npm run test:live`.
-
-Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, add it to `CHANGELOG.md`, commit, then push a matching tag such as `v0.2.0`. GitHub updates the trade site's lists, runs the tests, builds the installer, signs it and publishes `latest.json`, which installed copies read.
-
-The lists tell the app everything the trade site can search for. The release job's log shows what was new or gone; the repo's own copy stays as it was. The release fails if the site has a kind of gear the app doesn't know, or no longer has something the app uses: fix that first. If the site refuses the three requests, the job warns and uses the repo's copy: don't work around it, and don't use another project's copy.
-
-Signing needs the repo secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Its public half is `pubkey` in `tauri.conf.json`. Never replace that key: installed copies would refuse every later update.
+- `npm run check` fails if this file passes 10,000 bytes, or names a file or command that doesn't exist.
+- Add a rule only if an assistant would get it wrong without it. Details for one kind of task go in `docs/dev/`.
+- Keep each fact in one place. Update or remove a rule in the same commit as what it describes, and remove it once a test or check enforces it.
