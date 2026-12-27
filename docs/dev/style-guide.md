@@ -2,6 +2,14 @@
 
 For anything users see. It keeps the overlay, History, Gear, Settings and the tray menu looking like one app. Reuse what is here before making something new, and update this guide when a pattern changes.
 
+## New UI
+
+Start with a mockup in plain HTML, CSS and JavaScript, and build it in the app once the maintainer is happy with it. Small changes, such as one more switch in Settings, can go straight in.
+
+- Use the real `src/style.css` and the class names of the app, so that it looks the same. Show realistic items, and the states that matter: empty, loading, an error and long text.
+- Name it `<name>.local.html` in the top folder. Git ignores those, and `npm run dev` serves it at `http://localhost:1420/<name>.local.html`.
+- What the maintainer approves includes the wording.
+
 ## Colours and sizes
 
 `src/style.css` is the only place for them, so they aren't repeated here.

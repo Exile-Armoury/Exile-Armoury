@@ -10,7 +10,7 @@ The app only contacts the sites here. [SECURITY.md](../../SECURITY.md) tells use
 
 ## Trade site
 
-`/api/trade2` is the only undocumented GGG endpoint to use, and GGG could object to it at any time, so use it lightly:
+Price checks use `/api/trade2`. Use it lightly, and no other GGG endpoint:
 
 - Only for a search the player clicked, never just because an item was copied, and never in the background.
 - Always through the rate limiter, and with the app's own user agent.

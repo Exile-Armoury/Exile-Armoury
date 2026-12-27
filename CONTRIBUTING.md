@@ -24,6 +24,6 @@ Include the item text where possible. Copy the item in game with `Ctrl+C` and pa
 
 ## What will not be accepted
 
-Changes that break [GGG's third-party rules](https://www.pathofexile.com/developer/docs#policy): sending input to the game, reading its memory, automating play, or using undocumented endpoints.
+Changes that break [GGG's third-party rules](https://www.pathofexile.com/developer/docs#policy): sending input to the game, reading its memory or automating play.
 
 By contributing, you agree to release your work under the [MIT licence](LICENSE).

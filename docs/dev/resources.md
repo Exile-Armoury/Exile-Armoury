@@ -5,7 +5,7 @@ Look things up here rather than rely on memory. Add a link when it settles a que
 ## Grinding Gear Games
 
 - [Third-party policy](https://www.pathofexile.com/developer/docs#policy): what tools may do. For apps like this one, the clipboard may be read once per key press, only if the user knows what it is used for. Anything that interacts with the game or its files is banned.
-- [Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy): section 7 covers third-party software and undocumented endpoints.
+- [Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy): section 7 covers third-party software.
 - [API authorization](https://www.pathofexile.com/developer/docs/authorization) and [reference](https://www.pathofexile.com/developer/docs/reference): what an API key would allow, such as reading characters.
 
 GGG was not accepting new API applications on 27 December 2026. When it does again:
