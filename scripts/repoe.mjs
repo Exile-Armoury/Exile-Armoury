@@ -59,7 +59,10 @@ const usable = (id) => {
 const meanings = {};
 for (const [id, { term, definition }] of all) {
   if (!usable(id)) continue;
-  const text = definition.replace(/\r/g, "").replace(/<[^>]*>\{?|\}/g, "");
+  const text = definition
+    .replace(/\r/g, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[<>{}]/g, "");
   meanings[id] = [term, text.trim()];
 }
 
