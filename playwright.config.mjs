@@ -12,7 +12,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   // Live tests count against the player's own search limit. Only `npm run test:live` runs them.
   projects: [
-    { name: "offline", testIgnore: "live.spec.mjs" },
+    { name: "offline", testIgnore: ["live.spec.mjs", "focus.spec.mjs"] },
+    { name: "focus", testMatch: "focus.spec.mjs" },
     { name: "live", testMatch: "live.spec.mjs" },
   ],
 });

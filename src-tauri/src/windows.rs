@@ -5,6 +5,8 @@
 use std::ffi::{OsStr, OsString};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::Duration;
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, POINT, RECT};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
@@ -17,15 +19,18 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::Shell::{FOLDERID_Documents, SHGetKnownFolderPath, ShellExecuteW};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, PeekMessageW, SetForegroundWindow, SetWindowLongPtrW,
-    SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_TOPMOST, MSG, PM_REMOVE, SWP_NOACTIVATE,
-    SWP_SHOWWINDOW, SW_HIDE, SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, WM_HOTKEY,
-    WS_EX_NOACTIVATE,
+    GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
+    GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, PeekMessageW,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_TOPMOST,
+    MSG, PM_REMOVE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, SW_SHOWNA, SW_SHOWNOACTIVATE,
+    SW_SHOWNORMAL, WM_HOTKEY, WS_EX_NOACTIVATE,
 };
 
 const CURSOR_GAP: f64 = 24.0;
 const CLOSE_HOTKEY: i32 = 1;
+/// How often `open` makes sure of the keyboard, and how long it waits before each time.
+const FOCUS_CHECKS: usize = 4;
+const FOCUS_WAIT: Duration = Duration::from_millis(50);
 
 pub fn handle(window: &WebviewWindow) -> Option<HWND> {
     window.hwnd().ok().map(|h| h.0 as HWND)
@@ -52,10 +57,42 @@ pub fn show_quietly(window: &WebviewWindow) {
 /// asks for it: Windows allows it after a click on the tray icon, but not at just any time.
 /// Tauri's set_focus() does nothing for a window it thinks is hidden, and it thinks ours are.
 pub fn open(window: &WebviewWindow) {
+    let before = active_window();
     show_quietly(window);
-    if let Some(hwnd) = handle(window) {
-        activate(hwnd as isize);
-    }
+    let Some(opened) = handle(window).map(|hwnd| hwnd as isize) else {
+        return;
+    };
+    activate(opened);
+    // Windows can refuse at first, or give the keyboard to the taskbar as the tray's icons close.
+    // Never takes it from a window the player went to since.
+    thread::spawn(move || {
+        let mut was_active = false;
+        for _ in 0..FOCUS_CHECKS {
+            thread::sleep(FOCUS_WAIT);
+            let active = active_window();
+            let visible = unsafe { IsWindowVisible(opened as HWND) } != 0;
+            if active == opened {
+                was_active = true;
+            } else if visible && (is_taskbar(active) || (active == before && !was_active)) {
+                activate(opened);
+            } else if !visible || active != 0 {
+                return;
+            }
+        }
+    });
+}
+
+/// The taskbar, or the tray icons that open from it in Windows 10 and 11.
+fn is_taskbar(window: isize) -> bool {
+    let mut name = [0; 64];
+    let length = unsafe { GetClassNameW(window as HWND, name.as_mut_ptr(), name.len() as i32) };
+    matches!(
+        String::from_utf16_lossy(&name[..length as usize]).as_str(),
+        "Shell_TrayWnd"
+            | "Shell_SecondaryTrayWnd"
+            | "NotifyIconOverflowWindow"
+            | "TopLevelWindowForOverflowXamlIsland"
+    )
 }
 
 pub fn hide(window: &WebviewWindow) {
