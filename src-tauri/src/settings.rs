@@ -80,6 +80,9 @@ pub struct Settings {
     pub account: String,
     /// Look for new versions automatically.
     pub check_updates: bool,
+    /// Start in the tray, without opening the window. The same as Start with Windows until the
+    /// player changes it.
+    pub start_minimized: Option<bool>,
     /// How History shows its items: "tiles" or "list".
     pub history_view: String,
 }
@@ -100,6 +103,7 @@ impl Default for Settings {
             lowest_roll: "tier".into(),
             account: String::new(),
             check_updates: true,
+            start_minimized: None,
             history_view: "tiles".into(),
         }
     }

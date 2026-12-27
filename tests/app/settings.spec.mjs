@@ -15,6 +15,20 @@ test("settings are saved", async ({ app: { main, tab, saved } }) => {
   await expect.poll(saved).toMatchObject({ theme: "light", listings: "inPerson", compare: false, priceCheck: false });
 });
 
+// Start with Windows isn't clicked here: it would change this PC's own startup entry.
+test.describe("with Start Minimized on", () => {
+  test.use({ settings: { startMinimized: true } });
+
+  test("it can be turned off", async ({ app: { main, tab, saved } }) => {
+    await tab("settings");
+    const minimized = main.getByLabel("Start Minimized");
+    await expect(minimized).toBeChecked();
+    await minimized.uncheck();
+    await expect.poll(saved).toMatchObject({ startMinimized: false });
+    await expect(minimized).not.toBeChecked();
+  });
+});
+
 test.describe("with a league", () => {
   test.use({ settings: { league: "Test League" } });
 

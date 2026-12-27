@@ -22,6 +22,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri_plugin_autostart::ManagerExt;
 use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
 
 const POLL: Duration = Duration::from_millis(150);
@@ -708,6 +709,15 @@ fn open_to_tests(config: &mut tauri::Config) {
     }
 }
 
+/// Windows starts the app with --minimized, and so do the tests. The setting wins over it.
+fn starts_minimized(app: &AppHandle) -> bool {
+    let chosen = app.state::<App>().settings().start_minimized;
+    chosen.unwrap_or_else(|| {
+        std::env::args().any(|a| a == "--minimized")
+            || app.autolaunch().is_enabled().unwrap_or(false)
+    })
+}
+
 pub fn run() {
     #[allow(unused_mut)] // only debug builds change it
     let mut context = tauri::generate_context!();
@@ -793,7 +803,7 @@ pub fn run() {
             popup.set_ignore_cursor_events(true)?; // until place_popup says otherwise
             let main = app.get_webview_window("main").expect("main window");
             windows::move_to_second_monitor(&main);
-            if !std::env::args().any(|a| a == "--minimized") {
+            if !starts_minimized(&handle) {
                 open_main(&handle);
             }
             watch_clipboard(handle.clone());
