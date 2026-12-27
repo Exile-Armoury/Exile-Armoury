@@ -20,7 +20,7 @@ Include the item text where possible. Copy the item in game with `Ctrl+C` and pa
    npm run test:all
    ```
 
-   The tests run the app against stand-ins for every website. They use the clipboard and briefly show the overlay. `npm run test:live` is separate: it makes one search on the real trade site, which counts against your own search limit, so it is only needed before a release.
+   The tests run the app against stand-ins for every website, in a hidden session that does not affect your screen or clipboard. `npm run test:live` is separate: it makes one search on the real trade site, which counts against your own search limit, so it is only needed before a release.
 
 ## What will not be accepted
 
