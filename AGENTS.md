@@ -7,7 +7,7 @@ These rules are for every AI assistant. Change them here, not in tool-specific f
 
 1. Set up the project as the [README](README.md#development) describes: Rust, Node.js, the Visual Studio C++ Build Tools, then `npm install`.
 2. Work on the release branch (now `next-release`), and check `git status` and `git log` first: another assistant may have left work there.
-3. The Unreleased part of `CHANGELOG.md` lists what has changed since the last release.
+3. The Unreleased part of `CHANGELOG.md` lists what players would notice since the last release. `git log` has the rest.
 
 Anything the next assistant needs to know belongs in this repo, not only in one assistant's memory. Private notes don't: the repo is public.
 
@@ -134,6 +134,16 @@ To try it without touching real settings, set `EXILE_ARMOURY_CONFIG` to a scratc
 ## Commits
 
 Commit at natural points as the work goes, on the release branch (now `next-release`), once the tests for that change pass. Never merge into `main` until the maintainer says so.
+
+## Changelog
+
+`CHANGELOG.md` is for players, and each version's part is shown on its release page. It follows [Keep a Changelog](https://keepachangelog.com), kept simple:
+
+- **Add a line only for what players would notice:** new features, changed behaviour, fixes for problems they could run into, security fixes, and anything they need to do after updating. Leave out dependency updates, refactoring, tests, build changes and small details. Most commits need no line.
+- Say what changes for the player, not the code, in one short line. It is text users see, so the maintainer approves the wording first.
+- Add it under `## Unreleased` at the top, with the change itself. A release renames that heading to its version.
+- Use headings such as Added, Changed and Fixed only when a release is long enough to need them.
+- No filler such as "Minor fixes and improvements". A release with nothing players would notice says what it is, in one line.
 
 ## Which tests to run
 
