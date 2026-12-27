@@ -208,8 +208,15 @@ function showWatching(gameActive: boolean) {
   watching.className = gameActive ? "good" : "muted";
 }
 
+/** How many changes there were, and how many are still being saved. */
+let changes = 0;
+let saving = 0;
+
 async function refresh() {
+  const before = changes;
   const status = await invoke<Status>("get_status");
+  // Read before a newer change, it would put that control back. Saving the change refreshes again.
+  if (saving || changes !== before) return status;
   settings = status.settings;
   applyAppearance();
   setView(settings.historyView);
@@ -244,11 +251,14 @@ async function refresh() {
 }
 
 async function save(change: Partial<Settings>) {
+  changes++;
+  saving++;
   try {
     settings = { ...settings, ...change }; // so another change right after keeps this one
     await invoke("save_settings", { settings });
     say(""); // the control shows the change
   } finally {
+    saving--;
     await refresh(); // put the controls back if it was refused
   }
 }
