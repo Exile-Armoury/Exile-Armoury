@@ -66,7 +66,7 @@ Run only what the change needs, and save full runs for a finished batch.
 - Before every commit: `npm run format`, then `npm run check`, which builds the interface and checks formatting, code and these documents
 - Item rules: `npm test`
 - Saved data or other Rust code: `npm run test:rust`
-- Windows, settings, item views or price checks: `npm run test:app`. It runs the real app offline, uses the clipboard and briefly shows the overlay
+- Windows, settings, item views or price checks: `npm run test:app`. It runs the real app offline, in a hidden session that leaves the screen, focus and clipboard alone
 - Styles: look at the screen too
 - To run the app: `npm run tauri dev`
 
