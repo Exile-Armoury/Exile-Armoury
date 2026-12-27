@@ -1,5 +1,6 @@
 // Runs Playwright in a hidden Windows session (a "window station") with its own screen, focus and clipboard, so
 // tests don't disturb whoever is using the PC. It has no mouse or keyboard: the focus tests can't run in it.
+// On GitHub they run as usual: nobody is using that PC, and its web views don't start in a hidden session.
 
 import { spawn } from "node:child_process";
 
@@ -44,11 +45,15 @@ public static class Hidden {
 }
 '@; exit [Hidden]::Run($env:HIDDEN_COMMAND)`;
 
-const command = playwright.map((part) => `"${part}"`).join(" ");
-const run = spawn("powershell", ["-NoProfile", "-Command", script], {
-  env: { ...process.env, HIDDEN_COMMAND: command },
-  stdio: ["ignore", "pipe", "pipe"], // a hidden program can't write to this console itself
-});
-run.stdout.pipe(process.stdout);
-run.stderr.pipe(process.stderr);
+function hidden() {
+  const command = playwright.map((part) => `"${part}"`).join(" ");
+  const run = spawn("powershell", ["-NoProfile", "-Command", script], {
+    env: { ...process.env, HIDDEN_COMMAND: command },
+    stdio: ["ignore", "pipe", "pipe"], // a hidden program can't write to this console itself
+  });
+  run.stdout.pipe(process.stdout);
+  run.stderr.pipe(process.stderr);
+  return run;
+}
+const run = process.env.CI ? spawn(playwright[0], playwright.slice(1), { stdio: "inherit" }) : hidden();
 run.once("exit", (code) => (process.exitCode = code ?? 1));
