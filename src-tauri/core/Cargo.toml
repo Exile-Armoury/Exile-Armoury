@@ -1,0 +1,14 @@
+[package]
+name = "armoury-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Item parsing and comparison rules. No UI, OS or network code."
+
+[dependencies]
+base64 = "0.23"
+miniz_oxide = "0.9"
+regex = "1"
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

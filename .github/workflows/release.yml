@@ -1,0 +1,64 @@
+# Push a tag such as v0.2.0 to build the installer and attach it to a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag matches the app version
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME but app version $version" }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      # The release gets the trade site's newest lists. If the site refuses, it keeps the ones in the repo.
+      - name: Update the trade site's lists
+        shell: bash
+        run: npm run trade || echo "::warning::The trade site's lists were not updated. This release uses the ones in the repo."
+      # Nothing is released unless every offline test passes.
+      - run: npm run test:all
+      - name: Build and sign the installer
+        run: npm run tauri build -- --config src-tauri/tauri.release.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $built = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe
+          $signature = (Get-Content "$($built.FullName).sig" -Raw).Trim()
+          # Installed copies only accept updates signed with the key they know.
+          function Get-KeyId($text) {
+            $line = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($text)).Split("`n")[1]
+            [Convert]::ToHexString([Convert]::FromBase64String($line)[2..9])
+          }
+          $known = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).plugins.updater.pubkey
+          if ((Get-KeyId $signature) -ne (Get-KeyId $known)) { throw "Signed with a different key than the app's pubkey" }
+          Copy-Item $built.FullName Exile-Armoury-setup.exe
+          # Installed copies read latest.json to find updates.
+          @{
+            version = $env:GITHUB_REF_NAME.TrimStart("v")
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                signature = $signature
+                url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/Exile-Armoury-setup.exe"
+              }
+            }
+          } | ConvertTo-Json -Depth 5 | Set-Content latest.json
+          gh release create $env:GITHUB_REF_NAME Exile-Armoury-setup.exe latest.json --title "Exile Armoury $env:GITHUB_REF_NAME" --generate-notes

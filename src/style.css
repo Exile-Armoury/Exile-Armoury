@@ -1,0 +1,1340 @@
+:root {
+  color-scheme: dark;
+  --subtle: #ffffff0f;
+  --subtle-pressed: #ffffff0a;
+  --flyout: #2c2c2c;
+  --flyout-edge: #00000033;
+  --divider: #ffffff15;
+  --line: #3a3d44;
+  --button: #24272d;
+  --hover: #30343c;
+  --pressed: #17191d;
+  --bg: #111316;
+  --card: #1a1c20;
+  --info: #e6e6e6;
+  --muted: #9a9a9a;
+  --good: #7fd48a;
+  --bad: #f08a8a;
+  --warn: #ffc04d;
+  --head: #8fb8ff;
+  --strength: #ff645f;
+  --dexterity: #a0da3e;
+  --intelligence: #6a9cfb;
+  --fire: #ff9b52;
+  --cold: #59d6fa;
+  --lightning: #efd956;
+  --elemental: #c8961e;
+  --chaos: #d694fd;
+  --poison: #1fae3a;
+  --physical: #c6a78f;
+  --critical: #e86ae4;
+  --speed: #12b5b5;
+  --spirit: #68e4c6;
+  --ward: #ff8fbc;
+  --keyword: #e3cfa0;
+  --fractured: #d2b978;
+  --normal: #c8c8c8;
+  --magic: #9c9cff;
+  --rare: #ffff77;
+  --unique: #f07a35;
+  font:
+    15px / 1.45 "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: var(--info);
+}
+/* These set every text size, in the window and the overlay. There are only three:
+   headings (1.1rem), normal text (1rem) and notes (0.87rem). Microsoft's smallest are 14px for
+   semibold text and 12px for the rest. */
+:root[data-text-size="small"] {
+  font-size: 14px;
+}
+:root[data-text-size="large"] {
+  font-size: 17px;
+}
+/* main.ts sets this. Every text colour is at least 4.5:1 on both backgrounds. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --subtle: #00000009;
+  --subtle-pressed: #00000006;
+  --flyout: #f9f9f9;
+  --flyout-edge: #0000000f;
+  --divider: #0000000f;
+  --line: #c4c8cf;
+  --button: #ffffff;
+  --hover: #e6e9ee;
+  --pressed: #cdd3dc;
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --info: #1b1d21;
+  --muted: #5c6068;
+  --good: #1a7a32;
+  --bad: #b3261e;
+  --warn: #8a5a00;
+  --head: #1f5fbf;
+  --strength: #bb0a10;
+  --dexterity: #447202;
+  --intelligence: #0e4ec8;
+  --fire: #b25200;
+  --cold: #00769d;
+  --lightning: #7f6a03;
+  --elemental: #855000;
+  --chaos: #831eb7;
+  --poison: #00602c;
+  --physical: #573c2a;
+  --critical: #8a0a78;
+  --speed: #00548a;
+  --spirit: #0b7768;
+  --ward: #bb086f;
+  --keyword: #5e5b94;
+  --fractured: #75601d;
+  --normal: #55585e;
+  --magic: #4848c8;
+  --rare: #726300;
+  --unique: #a8480f;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+}
+b,
+strong,
+h2 {
+  font-weight: 600;
+}
+
+/* Only the part under the title bar scrolls. */
+body:not(.popup, .tray) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+/* Sizes and colours here and in the tray menu are Microsoft's own, from its design guidance
+   and WinUI. This is its taller title bar: the icon is 16px from the edge and the title 16px
+   from that. */
+#titlebar {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  app-region: drag;
+  user-select: none;
+}
+.inactive #titlebar > * {
+  opacity: 0.5;
+}
+#app-icon {
+  width: 16px;
+  margin: 0 16px;
+  app-region: no-drag;
+}
+#app-name {
+  flex: 1;
+  overflow: hidden;
+  font:
+    12px / 16px "Segoe UI Variable Small",
+    "Segoe UI",
+    sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icon {
+  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
+}
+.caption {
+  flex: none;
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 10px;
+  app-region: no-drag;
+}
+.caption:focus-visible {
+  outline-offset: -2px;
+}
+.caption:hover:enabled,
+.caption[data-state="hover"] {
+  background: var(--subtle);
+}
+.caption:active:enabled,
+.caption[data-state="pressed"] {
+  background: var(--subtle-pressed);
+  color: var(--muted);
+}
+.caption[data-press="close"]:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+.caption[data-press="close"]:active {
+  background: #c42b1ce6;
+  color: #ffffffb3;
+}
+nav {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 8px;
+}
+button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--button);
+  color: inherit;
+  font: inherit;
+  cursor: default; /* in Windows, the hand is only for links */
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:enabled {
+  background: var(--hover);
+}
+button:active:enabled {
+  background: var(--pressed);
+}
+button[aria-current="true"],
+button[aria-pressed="true"],
+button.on {
+  border-color: var(--head);
+}
+button[aria-pressed="false"] {
+  color: var(--muted);
+}
+/* What to press next. */
+button.primary:enabled {
+  border-color: var(--head);
+  background: var(--head);
+  color: var(--bg);
+}
+button.primary:hover:enabled {
+  background: color-mix(in srgb, var(--head) 88%, var(--bg));
+}
+button.primary:active:enabled {
+  background: color-mix(in srgb, var(--head) 72%, var(--bg));
+}
+:focus-visible {
+  outline: 2px solid var(--head);
+  outline-offset: 1px;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  padding: 0 8px 8px;
+  scroll-padding-bottom: 3rem; /* keeps what is focused above the footer */
+}
+#message,
+#import-message,
+#add-message {
+  margin: 0 8px 8px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--head);
+  background: var(--card);
+}
+#update-status.error,
+#price-time.error {
+  color: var(--bad);
+}
+/* A button that is working: a line along its bottom edge fills to --done, or moves if
+   how long it takes isn't known. */
+.busy {
+  position: relative;
+  overflow: hidden;
+}
+button.busy:disabled {
+  opacity: 1;
+}
+.busy::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--done, 40%);
+  height: 3px;
+  background: var(--head);
+}
+.busy:not([style*="--done"])::after {
+  animation: working 0.9s ease-in-out infinite;
+}
+@keyframes working {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 250%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .busy::after {
+    animation: none !important;
+  }
+}
+/* Something new to see in that tab. */
+.dot {
+  position: relative;
+}
+.dot::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--good);
+}
+/* Settings fills the window, and its last line stays at the bottom while the rest scrolls. */
+#settings {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template: 1fr auto auto / minmax(0, 1fr);
+}
+footer {
+  display: flex;
+  position: sticky;
+  bottom: -8px; /* over the space around the page */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-bottom: -8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+/* A small link. */
+#show-licenses {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.87rem;
+  cursor: pointer;
+}
+#show-licenses:hover {
+  background: none;
+  text-decoration: underline;
+}
+#show-licenses:active {
+  color: var(--info);
+}
+#licenses {
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 0.87rem;
+}
+#message.error,
+#import-message.error,
+#add-message.error {
+  border-color: var(--bad);
+}
+/* Items on the left and the open one on the right. Each scrolls by itself. */
+#history,
+#gear {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 34rem;
+  gap: 8px;
+  min-height: 0;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 8px;
+  overflow: auto;
+  padding: 2px; /* room for the outline of the open one */
+}
+.tiles .list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+}
+.side {
+  overflow: auto;
+}
+.side .card {
+  min-height: 100%;
+  margin: 0;
+}
+.back {
+  display: none;
+  margin-bottom: 8px;
+}
+/* In a narrow window, the open item is shown instead of the others. */
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side,
+  .open .list,
+  #history.open > .top {
+    display: none;
+  }
+  .open .side {
+    display: block;
+  }
+  .back {
+    display: inline-block;
+  }
+  .side .card {
+    min-height: 0;
+  }
+}
+/* A row over the tiles in Gear. */
+.bar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+}
+.bar h2 {
+  margin: 0 12px 0 0;
+}
+
+/* An item in a list: its picture, then what matters most, each on one line. */
+.small {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 7.2rem;
+  padding: 8px 12px 10px;
+  border: 0;
+  border-left: 6px solid var(--accent, var(--line));
+  border-radius: 0;
+  background: var(--card);
+  text-align: left;
+}
+.small:hover:enabled {
+  background: var(--button);
+}
+.small[aria-current="true"] {
+  border-color: var(--accent, var(--line));
+  outline: 1px solid var(--head);
+  background: var(--button);
+}
+.small:focus-visible {
+  outline: 2px solid var(--head);
+}
+.small > .picture {
+  width: 80px;
+  height: 80px;
+}
+.small .text > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.small .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.small .verdict {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.small .title {
+  font-size: 1rem;
+}
+.small .price {
+  font-weight: 600;
+}
+/* Its armour or DPS, or what its type gives. */
+.sum {
+  color: var(--muted);
+}
+.sum > div {
+  display: inline;
+  margin-right: 14px;
+}
+.sum b {
+  color: var(--info);
+  font-weight: 400;
+}
+/* The same as a tile, with a larger picture. Everything is in one column, in this order. */
+.tiles .small {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 10px 12px;
+  text-align: center;
+}
+.tiles .small :is(.text, .line) {
+  display: contents;
+}
+.tiles .small > .picture {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 8px;
+}
+.tiles .small .verdict {
+  order: -1;
+  margin-bottom: 6px;
+}
+.tiles .small .price {
+  order: 1;
+  margin: 2px 0;
+}
+.tiles .small :is(.sum, .reason) {
+  order: 2;
+}
+.tiles .small .text > div {
+  width: 100%;
+  white-space: normal;
+}
+.tiles .small .type {
+  display: block;
+}
+.tiles .small .comma {
+  display: none;
+}
+.tiles .sum > div {
+  display: inline-block;
+  margin: 0 7px;
+}
+.stats {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 0.93rem;
+}
+.implicit {
+  color: var(--muted);
+}
+
+#history > .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.view {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.switches {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.paste {
+  margin-top: 8px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.87rem;
+  resize: vertical;
+}
+.columns {
+  columns: 3 30rem;
+  column-gap: 32px;
+}
+.panel {
+  break-inside: avoid;
+  padding-bottom: 18px;
+}
+.panel > :first-child {
+  margin-top: 0;
+}
+#settings #import-message,
+#settings #add-message {
+  margin: 8px 0 0;
+}
+#settings p,
+small {
+  overflow-wrap: anywhere;
+}
+/* One setting: its name and a short note on the left, its control on the right. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+/* Its control lines up with its name, not with the middle of its note. */
+.row.tall {
+  align-items: baseline;
+}
+.row > span {
+  flex: 1;
+  min-width: 0;
+}
+.row button,
+.row select,
+.row input[type="text"] {
+  flex: none;
+  width: 12rem;
+}
+/* A switch, for what changes straight away. Sizes are from WinUI. */
+.row input[type="checkbox"] {
+  flex: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  width: 40px;
+  height: 20px;
+  margin: 0;
+  padding: 0 3px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--card);
+}
+.row input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.row input[type="checkbox"]:checked {
+  justify-content: end;
+  border-color: var(--head);
+  background: var(--head);
+}
+.row input[type="checkbox"]:checked::before {
+  background: var(--card);
+}
+.buttons {
+  display: grid;
+  gap: 6px;
+}
+small {
+  display: block;
+  color: var(--muted);
+}
+small,
+#code-status,
+.group,
+.range,
+.badge,
+.kind,
+.muted,
+.empty,
+#watching {
+  font-size: 0.87rem;
+}
+#settings #code-status {
+  margin: 6px 0 0;
+}
+small.bad {
+  color: var(--bad);
+}
+#import,
+#add-character {
+  padding: 8px 0;
+}
+.field {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+#code,
+#new-character {
+  flex: 1;
+  min-width: 0;
+}
+input[type="text"] {
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+select {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--button);
+  color: inherit;
+  font: inherit;
+}
+select {
+  appearance: base-select;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+}
+select:hover:enabled {
+  background: var(--hover);
+}
+select:active:enabled {
+  background: var(--pressed);
+}
+select:disabled {
+  opacity: 0.6;
+}
+select > button {
+  display: contents;
+}
+/* Long league names are cut short here. The list shows all of them. */
+selectedcontent {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+select::picker-icon {
+  content: "\E70D";
+  font:
+    0.7rem "Segoe Fluent Icons",
+    "Segoe MDL2 Assets",
+    sans-serif;
+}
+/* The list is drawn like the tray menu, with the same space on both sides of its text.
+   Keep this apart from the rule for select: the build drops it from a shared one. */
+::picker(select) {
+  appearance: base-select;
+  margin: 2px 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--flyout);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.26);
+}
+option {
+  min-height: 0;
+  padding: 4px 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+option + option {
+  margin-top: 2px;
+}
+option:hover,
+option:focus {
+  outline: 0;
+  background: var(--subtle);
+}
+option:checked {
+  background: var(--subtle);
+  box-shadow: inset 3px 0 var(--head);
+}
+option::checkmark {
+  display: none;
+}
+h2 {
+  margin: 18px 0 4px;
+  font-size: 1.1rem;
+}
+
+.card {
+  margin-bottom: 8px;
+  padding: 8px 12px 10px;
+  border-left: 6px solid var(--accent, var(--line));
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+/* An item's picture, then the verdict or price over its name. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.head > :last-child {
+  min-width: 0;
+}
+.head > .picture {
+  width: 96px;
+  height: 96px;
+}
+.big,
+.head .verdict,
+.head .title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.big .muted {
+  font-size: 1rem;
+  font-weight: 400;
+}
+/* A price, with the picture of its currency between the number and the name. */
+.money {
+  white-space: nowrap;
+}
+.money .picture {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  margin: -0.35em 0;
+  vertical-align: middle;
+}
+.strong {
+  font-weight: 600;
+}
+.verdict {
+  color: var(--accent, var(--info));
+}
+.title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.type {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* The edge is for the verdict. Gear and the overlay's price check have none, so theirs is for the rarity. */
+#gear .item,
+.popup .prices {
+  --accent: var(--rarity);
+}
+.rarity {
+  color: var(--rarity);
+}
+.normal {
+  --rarity: var(--normal);
+}
+.magic {
+  --rarity: var(--magic);
+}
+.rare {
+  --rarity: var(--rare);
+}
+.unique {
+  --rarity: var(--unique);
+}
+/* Item level, quality, armour and so on, on one line if they fit. */
+.properties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  color: var(--muted);
+}
+.properties b {
+  color: var(--info);
+  font-weight: 400;
+}
+.upgrade {
+  --accent: var(--good);
+}
+.sidegrade {
+  --accent: var(--head);
+}
+.risky {
+  --accent: var(--warn);
+}
+.skip {
+  --accent: var(--bad);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.actions .end {
+  margin-left: auto;
+}
+
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+.warn {
+  color: var(--warn);
+}
+/* Every table in the overlay and the window has these columns, so they line up: what kind of row it
+   is, its name, one or two numbers, then the tier or the difference. */
+.table {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) auto minmax(3rem, auto);
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.kind {
+  grid-column: 1;
+  color: var(--muted);
+}
+/* Moves its whole row down a little, to set the kinds apart. */
+.kind.first {
+  padding-top: 4px;
+}
+.group,
+.wide {
+  grid-column: 1 / -1;
+}
+.rest {
+  grid-column: 2 / -1;
+}
+/* A section's heading, with a name over each column of numbers. */
+.group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  margin: 10px 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+.group > :first-child {
+  grid-column: 1 / 3;
+}
+.group > :only-child {
+  grid-column: 1 / -1;
+}
+.column {
+  text-align: right;
+}
+.range {
+  max-width: 10rem;
+  text-align: right;
+}
+.tier {
+  font-weight: 600;
+  text-align: right;
+}
+.range.top,
+.tier.top {
+  color: var(--good);
+}
+.badge {
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.fractured {
+  color: var(--fractured);
+}
+/* Looks like any other tier until it is pointed to. Its edge is outside, so that the text lines up. */
+.tier button {
+  width: calc(100% + 5px);
+  margin-right: -5px;
+  padding: 0 4px;
+  border-color: transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+.tier button:hover,
+.tier button:focus-visible {
+  border-color: currentColor;
+}
+/* Keywords, in the colours keywords.ts gives them. Weight tells them apart without the colour. */
+.strength {
+  color: var(--strength);
+}
+.dexterity {
+  color: var(--dexterity);
+}
+.intelligence {
+  color: var(--intelligence);
+}
+.fire {
+  color: var(--fire);
+}
+.cold {
+  color: var(--cold);
+}
+.lightning {
+  color: var(--lightning);
+}
+.elemental {
+  color: var(--elemental);
+}
+.chaos {
+  color: var(--chaos);
+}
+.poison {
+  color: var(--poison);
+}
+.physical {
+  color: var(--physical);
+}
+.critical {
+  color: var(--critical);
+}
+.speed {
+  color: var(--speed);
+}
+.spirit {
+  color: var(--spirit);
+}
+.ward {
+  color: var(--ward);
+}
+.keyword {
+  color: var(--keyword);
+}
+.word {
+  font-weight: 600;
+}
+[data-keyword] {
+  cursor: help;
+}
+[data-keyword]:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* What the keyword under the pointer means. */
+.tip {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 8px));
+  padding: 8px 12px 10px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--flyout);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.tip .word {
+  font-weight: 400;
+}
+.muted,
+.group,
+.range,
+.empty {
+  color: var(--muted);
+}
+.verdict-text {
+  color: var(--accent, var(--info));
+  white-space: nowrap;
+}
+.amount {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.notes,
+.closing {
+  margin-top: 8px;
+}
+
+.picture {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+/* Never larger than it is, which would blur it. */
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: scale-down;
+}
+/* The uniques an unidentified one could be. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  text-align: center;
+}
+.choice b {
+  font-weight: 600;
+}
+
+/* An unidentified unique's, once it is known. */
+.prices > .prices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.prices label {
+  white-space: pre-line;
+  display: flex;
+  gap: 8px;
+}
+.prices input[type="checkbox"] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.2rem 0 0;
+}
+/* The other lines of a modifier, under its first one. */
+.joined {
+  padding-left: 14px;
+}
+/* Grey instead of faded, so it stays easy to read. */
+.prices .off,
+.prices .off * {
+  color: var(--muted);
+}
+.prices .off img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+/* The lowest and highest to accept have a column each. */
+.filters {
+  grid-template-columns: 4.25rem minmax(0, 1fr) 3rem 3rem 3rem;
+  row-gap: 3px;
+}
+.filters .column:not(:last-child) {
+  text-align: center;
+}
+.filters input[type="text"] {
+  width: 100%;
+  padding: 1px 4px;
+  text-align: center;
+}
+.filters input.off {
+  border-color: transparent;
+  background: none;
+}
+/* A button with a number to change inside it. */
+.value {
+  display: flex;
+  align-items: baseline;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--button);
+}
+.value.on {
+  border-color: var(--head);
+}
+.options .value button {
+  padding: 0 1px 0 7px;
+  border: 0;
+  border-radius: 3px 0 0 3px;
+  background: none;
+}
+.options .value button:hover {
+  background: var(--hover);
+}
+.options .value button:active {
+  background: var(--pressed);
+}
+.filters .value input[type="text"] {
+  width: auto;
+  min-width: 1.4rem;
+  margin-right: 2px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  field-sizing: content;
+}
+.value:not(.on) input {
+  color: var(--muted);
+}
+.filters .value input:hover,
+.filters .value input:focus {
+  background: var(--card);
+}
+.stepper {
+  display: grid;
+  grid-column: 3 / 5;
+  grid-template-columns: 1.6rem 1fr 1.6rem;
+  align-items: center;
+  text-align: center;
+}
+.stepper button {
+  padding: 0;
+  line-height: 1.5;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  align-items: center;
+  gap: 4px 6px;
+}
+.options button {
+  padding: 0 8px;
+  line-height: 1.5;
+}
+/* One row of listings. Pointing at it shows the whole item. */
+.listing {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  margin: 0 -6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.listing:hover,
+.listing:focus-visible {
+  background: var(--button);
+}
+.listing[role="button"]:active {
+  background: var(--pressed);
+}
+.floating {
+  position: fixed;
+  z-index: 1;
+  width: min(33rem, calc(100vw - 32px));
+  box-sizing: border-box;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+/* The tray icon's menu. Its window is transparent, with room for the shadow. */
+.tray {
+  overflow: hidden;
+  background: transparent;
+}
+#menu {
+  width: max-content;
+  margin: 16px;
+  padding: 2px 0;
+  border: 1px solid var(--flyout-edge);
+  border-radius: 8px;
+  background: var(--flyout);
+  background-clip: padding-box;
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.26);
+  font:
+    0.93rem / 1.43 "Segoe UI Variable Text",
+    "Segoe UI",
+    sans-serif;
+  user-select: none;
+}
+#menu button {
+  display: flex;
+  width: calc(100% - 8px);
+  align-items: center;
+  margin: 4px;
+  padding: 4px 11px 5px;
+  border: 0;
+  outline: 0;
+  background: none;
+  white-space: nowrap;
+}
+#menu button + button {
+  margin-top: 0;
+}
+#menu button:focus {
+  background: var(--subtle);
+}
+#menu button:active {
+  background: var(--subtle-pressed);
+}
+/* The command a click on the icon runs. */
+#menu .default {
+  font-weight: 600;
+}
+/* Every item leaves room for the check mark. */
+#menu button::before {
+  content: "";
+  width: 28px;
+  font:
+    12px "Segoe Fluent Icons",
+    "Segoe MDL2 Assets",
+    sans-serif;
+  text-align: left;
+}
+#menu [aria-checked="true"]::before {
+  content: "\E73E";
+}
+#menu hr {
+  margin: 1px 0;
+  border: 0;
+  border-top: 1px solid var(--divider);
+}
+/* High contrast themes. */
+@media (forced-colors: active) {
+  .row input[type="checkbox"]::before {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+  .caption:hover,
+  .caption[data-state="hover"],
+  #menu button:focus {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+}
+
+/* The popup window is transparent and sized to #report. */
+.popup {
+  background: transparent;
+  overflow: hidden;
+}
+.popup #report {
+  display: flex;
+  position: relative;
+  width: max-content;
+  align-items: flex-start;
+  gap: 6px;
+}
+.popup #report > .card {
+  box-sizing: border-box;
+  width: 33rem;
+}
+.popup .prices {
+  overflow-y: auto;
+}
+/* Every listing's details, on top of each other over the item's card. */
+.all-details {
+  display: grid;
+  position: absolute;
+  top: 0;
+  left: 0;
+  align-items: start;
+  pointer-events: none;
+}
+/* Without the item's card, they have their own place, kept free so nothing moves. */
+.all-details.beside {
+  position: static;
+  width: 33rem;
+}
+.popup .flipped:has(> .beside) {
+  flex-direction: row-reverse;
+}
+.all-details .card {
+  box-sizing: border-box;
+  grid-area: 1 / 1;
+  width: 33rem;
+}
+.all-details .card:not(.shown),
+.covered {
+  visibility: hidden;
+}
+.popup .card {
+  margin: 0;
+}

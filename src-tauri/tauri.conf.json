@@ -1,0 +1,76 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Exile Armoury",
+  "version": "0.6.2",
+  "identifier": "io.github.exile-armoury.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Exile Armoury",
+        "url": "index.html",
+        "width": 480,
+        "height": 760,
+        "minWidth": 360,
+        "minHeight": 400,
+        "decorations": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "menu",
+        "title": "Exile Armoury menu",
+        "url": "menu.html",
+        "width": 260,
+        "height": 260,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false
+      },
+      {
+        "label": "popup",
+        "title": "Exile Armoury popup",
+        "url": "popup.html",
+        "width": 400,
+        "height": 200,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNFRDNGRDIyMTcxQzEwQTYKUldTbUVCd1hJdjNUUHI5WFA4WEptZWtwVWxIc2dEc2FHQ2xlMXdjUDBReUZ1MGs3Tm82Vm1odC8K",
+      "endpoints": ["https://github.com/exile-armoury/exile-armoury/releases/latest/download/latest.json"]
+    }
+  },
+  "bundle": {
+    "publisher": "InstyleVII",
+    "license": "MIT",
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

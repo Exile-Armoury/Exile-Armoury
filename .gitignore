@@ -1,0 +1,24 @@
+# Build output
+node_modules/
+.wrangler/
+dist/
+target/
+src-tauri/gen/schemas/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Local and OS files
+*.local
+*.local.*
+*.log
+Thumbs.db
+[Dd]esktop.ini
+.DS_Store
+.vs/
+.vscode/
+.idea/

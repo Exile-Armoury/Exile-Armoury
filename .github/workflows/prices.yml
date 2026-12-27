@@ -1,0 +1,57 @@
+# Collects poe.ninja's prices for everyone, so the app never has to ask it from each player's PC.
+# They go on the `prices` branch, which only ever has the newest ones.
+name: Prices
+
+on:
+  # service/ starts it every hour, on the hour. GitHub skips many scheduled runs, so its own schedule is
+  # only for when that stops working, such as when its key expires.
+  schedule:
+    - cron: "7-57/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+
+jobs:
+  prices:
+    # Not in forks.
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the prices from last time
+        id: last
+        run: |
+          if git clone --quiet --depth 1 --branch prices "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/prices"; then
+            age=$(( ($(date +%s) - $(git -C "$RUNNER_TEMP/prices" log -1 --format=%ct)) / 60 ))
+            echo "They are $age minutes old"
+            # However it is started, poe.ninja is only asked about once an hour.
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then least=90; else least=35; fi
+            if [ "$age" -lt "$least" ]; then echo "recent=yes" >> "$GITHUB_OUTPUT"; fi
+            rm -rf "$RUNNER_TEMP/prices/.git"
+          else
+            echo "There are none"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.last.outputs.recent != 'yes'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.last.outputs.recent != 'yes'
+        with:
+          node-version-file: .node-version
+      - run: node scripts/prices.mjs "$RUNNER_TEMP/prices"
+        if: steps.last.outputs.recent != 'yes'
+      - name: Publish the prices
+        if: steps.last.outputs.recent != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/prices"
+          git init --quiet --initial-branch=prices
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit --quiet --message "Prices"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" prices
