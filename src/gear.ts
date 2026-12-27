@@ -1,10 +1,10 @@
 // The Gear tab: what the character wears, and the slot that is open.
 
 import { invoke } from "@tauri-apps/api/core";
-import { el } from "./dom";
+import { asHeading, el } from "./dom";
 import { defences, itemDetails, itemHead, itemTitle, propertyText, type ShownItem, slotLabel, titleCase } from "./item";
 import { keyWordText } from "./keywords";
-import { $, attempt, say, sidePanel, textButton } from "./page";
+import { $, arrowKeys, attempt, markCard, openCard, say, sidePanel, textButton } from "./page";
 import { itemPicture } from "./pictures";
 
 /** Mirrors the Rust type in src-tauri/src/data.rs. */
@@ -23,6 +23,7 @@ type Worn = GearSlot & ShownItem;
 const section = $("#gear");
 const list = $("#gear .list");
 const showPanel = sidePanel(section);
+arrowKeys(section.querySelector<HTMLElement>(".list")!);
 let slots: GearSlot[] = [];
 /** The slot that is open. */
 let shown = "";
@@ -102,7 +103,7 @@ function emptyPanel({ slot, inBuild, canAdd }: GearSlot) {
   };
   if (old) restore("Undo Remove", "equip", { text: old });
   if (inBuild) restore("Use Build's Item", "use_build_item", {});
-  card.append(el("div", "big", slotTitle(slot)), el("div", "muted", "Empty"), actions);
+  card.append(asHeading(el("div", "big", slotTitle(slot)), 2), el("div", "muted", "Empty"), actions);
   return card;
 }
 
@@ -136,7 +137,7 @@ function tile(slot: GearSlot) {
   card.dataset.slot = slot.slot;
   card.addEventListener("click", () => {
     show(slot.slot);
-    section.classList.add("open");
+    openCard(section, card);
   });
   const label = el("div", "muted", slotTitle(slot.slot));
   if (!isWorn(slot)) {
@@ -159,7 +160,7 @@ function show(name: string) {
   const slot = listed.find(({ slot }) => slot === name) ?? listed[0];
   shown = slot?.slot ?? "";
   for (const card of list.querySelectorAll<HTMLElement>(".small")) {
-    card.ariaCurrent = String(card.dataset.slot === shown);
+    markCard(card, card.dataset.slot === shown);
   }
   showPanel(slot ? (isWorn(slot) ? wornPanel(slot) : emptyPanel(slot)) : null);
 }

@@ -1275,8 +1275,24 @@ h2 {
   border: 0;
   border-top: 1px solid var(--divider);
 }
-/* High contrast themes. */
+/* High contrast themes. They drop every other background, so what is selected needs one of theirs. */
 @media (forced-colors: active) {
+  button:is([aria-current="true"], [aria-pressed="true"], .on):not(.small) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  button:is([aria-current="true"], [aria-pressed="true"], .on):not(.small) * {
+    color: HighlightText;
+  }
+  .small[aria-current="true"] {
+    outline: 2px solid Highlight;
+  }
+  .dot::after,
+  .busy::after {
+    background: Highlight;
+  }
   .row input[type="checkbox"]::before {
     forced-color-adjust: none;
     background: CanvasText !important;

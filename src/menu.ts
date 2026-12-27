@@ -39,10 +39,11 @@ for (const item of items) {
 document.addEventListener("keydown", (event) => {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
   if (event.key === "Escape") void invoke("close_menu");
-  if (!step) return;
+  const end = { Home: 0, End: items.length - 1 }[event.key];
+  if (!step && end === undefined) return;
   event.preventDefault();
   const now = items.indexOf(document.activeElement as HTMLButtonElement);
-  const next = now < 0 ? (step > 0 ? 0 : items.length - 1) : now + step;
+  const next = end ?? (now < 0 ? (step! > 0 ? 0 : items.length - 1) : now + step!);
   items[(next + items.length) % items.length].focus();
 });
 document.addEventListener("contextmenu", (event) => event.preventDefault());

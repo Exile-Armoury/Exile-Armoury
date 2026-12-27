@@ -26,6 +26,7 @@ Follow Microsoft's guidance on Windows, and Apple's on macOS. [resources.md](res
 - Text keeps a contrast of at least 4.5:1 on both backgrounds.
 - Use `--muted` for what is off, not transparency. Only disabled controls are faded.
 - Colour is never the only sign: pair it with a word, a heading or ⚠.
+- High contrast themes drop our colours and backgrounds. Anything that shows a state, such as what is selected, needs a rule in the `forced-colors` part of `src/style.css`.
 
 ## Patterns
 
@@ -39,6 +40,7 @@ Follow Microsoft's guidance on Windows, and Apple's on macOS. [resources.md](res
 
 ## Controls
 
+- Whatever the pointer can do in the window works with the keyboard too, tooltips included, and has a name for screen readers. The overlay is the exception: it leaves the keyboard to the game.
 - Settings uses switches, and changes apply at once. Don't confirm a change: the control shows it.
 - In a price check, what is about the item is a button with its number inside, and modifiers have checkboxes. One that is off keeps its number, in grey.
 - Buttons use the shared `button` styles, with a hover and a pressed state. One whose action takes a moment is disabled until it is done.
