@@ -126,3 +126,28 @@ impl Settings {
         fs::write(file, text).map_err(|e| format!("Unable to save settings: {e}"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_damaged_file_falls_back_to_the_defaults() {
+        let file = std::env::temp_dir().join(format!("armoury-settings-{}", std::process::id()));
+        let saved = |text: &str| {
+            fs::write(&file, text).unwrap();
+            let settings = Settings::load(&file);
+            (settings.league, settings.compare)
+        };
+        assert_eq!(
+            saved(r#"{"league":"Test","compare":false}"#),
+            ("Test".into(), false)
+        );
+        assert_eq!(saved(r#"{"league":"Test"}"#), ("Test".into(), true));
+        for damaged in ["", "{\"league\":\"Te", "\0\0\0\0"] {
+            assert_eq!(saved(damaged), (String::new(), true), "{damaged:?}");
+        }
+        fs::remove_file(&file).unwrap();
+        assert!(Settings::load(&file).compare, "a missing file");
+    }
+}

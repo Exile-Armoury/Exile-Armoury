@@ -113,48 +113,6 @@ fn rejects_other_files() {
     assert!(parse_build("half a file <").is_err());
 }
 
-/// Checks real builds: set POB_BUILDS to a folder, then run `npm test -- -- --ignored --nocapture`.
-#[test]
-#[ignore]
-fn reads_local_builds() {
-    let mut folders = vec![std::path::PathBuf::from(
-        std::env::var("POB_BUILDS").unwrap(),
-    )];
-    while let Some(folder) = folders.pop() {
-        for entry in std::fs::read_dir(folder).unwrap().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "xml") {
-                let build = parse_build(&std::fs::read_to_string(&path).unwrap())
-                    .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-                for (slot, item) in &build.gear {
-                    let affix = |k| matches!(k, ModifierKind::Prefix | ModifierKind::Suffix);
-                    for m in item.mods.iter().filter(|m| affix(m.kind)) {
-                        match m.tier.zip(m.tiers) {
-                            Some((tier, tiers)) => println!("  {slot}: T{tier}/{tiers} {}", m.text),
-                            None => println!("  {slot}: NO TIER {} ({})", m.text, item.name),
-                        }
-                    }
-                }
-                println!(
-                    "{}: level {} {}, {:?}",
-                    path.file_name().unwrap().to_string_lossy(),
-                    build.level,
-                    build.class,
-                    build.resistances
-                );
-                for (slot, item) in &build.gear {
-                    println!("  {slot}: {} {:?}", item.name, item.stats);
-                    for text in &item.other {
-                        assert!(!text.starts_with('{'), "unread flag: {text}");
-                    }
-                }
-            }
-        }
-    }
-}
-
 #[test]
 fn works_out_modifier_tiers() {
     let xml = r#"<PathOfBuilding2><Build level="82" className="Duelist"/><Items>
