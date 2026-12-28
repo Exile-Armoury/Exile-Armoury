@@ -10,6 +10,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, POINT, RECT};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
+use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
 use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
 };
@@ -161,6 +162,16 @@ pub fn documents() -> Option<PathBuf> {
         CoTaskMemFree(found.cast());
         path
     }
+}
+
+/// Where each program has a folder for its settings.
+pub fn settings_folder() -> PathBuf {
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default())
+}
+
+/// Changes whenever something is copied, in any program.
+pub fn clipboard_changes() -> u32 {
+    unsafe { GetClipboardSequenceNumber() }
 }
 
 fn shell(action: &str, target: &OsStr) -> bool {

@@ -11,6 +11,9 @@ mod titlebar;
 mod updates;
 mod windows;
 
+// Everything that differs between systems.
+use windows as system;
+
 use armoury_core::{Build, Report};
 use characters::Character;
 use serde::Serialize;
@@ -23,7 +26,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
-use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
 
 const POLL: Duration = Duration::from_millis(150);
 /// The same text again this soon is still the same copy.
@@ -129,7 +131,7 @@ fn default_folder(settings_file: &Path) -> PathBuf {
     let documents = match std::env::var_os("EXILE_ARMOURY_CONFIG") {
         // Tests get a folder of their own, next to their settings.
         Some(folder) => Some(PathBuf::from(folder).join("Documents")),
-        None => windows::documents(),
+        None => system::documents(),
     };
     match documents {
         Some(folder) => folder.join("Exile Armoury"),
@@ -238,13 +240,13 @@ fn hide_popup(app: &AppHandle) {
     app.state::<App>().popup_id.fetch_add(1, Ordering::SeqCst);
     stop_typing(app.clone());
     if let Some(popup) = app.get_webview_window("popup") {
-        windows::hide(&popup);
+        system::hide(&popup);
     }
 }
 
 fn open_main(app: &AppHandle) {
     if let Some(main) = app.get_webview_window("main") {
-        windows::open(&main);
+        system::open(&main);
     }
 }
 
@@ -301,11 +303,11 @@ fn on_copied(app: &AppHandle, text: &str) {
     if !settings.compare && !settings.price_check {
         return; // nothing else to show
     }
-    *state.cursor.lock().unwrap() = windows::cursor();
+    *state.cursor.lock().unwrap() = system::cursor();
     let mode = settings.mode;
     if mode != Mode::Popup {
         if let Some(main) = app.get_webview_window("main") {
-            windows::show_quietly(&main);
+            system::show_quietly(&main);
         }
     }
     if mode != Mode::Window {
@@ -316,7 +318,7 @@ fn on_copied(app: &AppHandle, text: &str) {
 /// Whether a copy made now would be read. Tests can't start the game, so
 /// EXILE_ARMOURY_ANY_WINDOW lets them copy from any window.
 fn can_read_items() -> bool {
-    std::env::var_os("EXILE_ARMOURY_ANY_WINDOW").is_some() || windows::game_is_active()
+    std::env::var_os("EXILE_ARMOURY_ANY_WINDOW").is_some() || system::game_is_active()
 }
 
 /// Tells the main window when the game becomes the active window, or stops being it.
@@ -338,11 +340,11 @@ fn watch_game(app: AppHandle) {
 /// only after a copy made while the game is the active window, and ignored otherwise.
 fn watch_clipboard(app: AppHandle) {
     thread::spawn(move || {
-        let mut seen = unsafe { GetClipboardSequenceNumber() };
+        let mut seen = system::clipboard_changes();
         let mut last: Option<(String, Instant)> = None;
         loop {
             thread::sleep(POLL);
-            let now = unsafe { GetClipboardSequenceNumber() };
+            let now = system::clipboard_changes();
             if now == seen {
                 continue;
             }
@@ -449,7 +451,7 @@ fn choose_character(app: AppHandle, state: State<App>, id: String) -> Result<(),
 
 #[tauri::command]
 fn open_data_folder(state: State<App>) -> Result<(), String> {
-    if windows::open_folder(&data_folder(&state)?) {
+    if system::open_folder(&data_folder(&state)?) {
         Ok(())
     } else {
         Err("Data folder not found.".into())
@@ -517,25 +519,25 @@ fn use_build_item(app: AppHandle, slot: String) -> Result<(), String> {
 /// so the popup and its claim on Esc don't get in the way of other programs.
 fn close_on_input(app: &AppHandle, is_open: impl Fn() -> bool) {
     let mut claimed = None;
-    let mut esc = windows::Button::esc();
-    let mut mouse = windows::Button::mouse();
+    let mut esc = system::Button::esc();
+    let mut mouse = system::Button::mouse();
     let mut last_check = Instant::now();
     while is_open() {
         // If Esc can't be claimed it still closes the popup, but the game gets it too.
-        claimed = claimed.or_else(windows::ClaimedEsc::new);
+        claimed = claimed.or_else(system::ClaimedEsc::new);
         thread::sleep(INPUT_POLL);
         // Everything is asked each time, so nothing is left with an old press.
         let clicked = mouse.iter_mut().fold(false, |any, b| b.pressed() | any);
         let esc_pressed = esc.pressed() | claimed.as_ref().is_some_and(|c| c.pressed());
         let on_popup = || {
             app.get_webview_window("popup")
-                .is_some_and(|p| windows::cursor_on(&p))
+                .is_some_and(|p| system::cursor_on(&p))
         };
         let mut left_game = false;
         if last_check.elapsed() >= POLL {
             let typing = app
                 .get_webview_window("popup")
-                .is_some_and(|p| windows::is_active(&p));
+                .is_some_and(|p| system::is_active(&p));
             left_game = !typing && !can_read_items();
             last_check = Instant::now();
         }
@@ -561,10 +563,10 @@ fn place_popup(
 ) -> (u64, bool) {
     if let Some(popup) = app.get_webview_window("popup") {
         let _ = popup.set_ignore_cursor_events(!clickable);
-        windows::let_clicks_activate(&popup, false);
+        system::let_clicks_activate(&popup, false);
     }
     let cursor = *state.cursor.lock().unwrap();
-    let flipped = windows::show_popup(&app, cursor, width, height);
+    let flipped = system::show_popup(&app, cursor, width, height);
     let id = state.popup_id.fetch_add(1, Ordering::SeqCst) + 1;
     thread::spawn(move || {
         close_on_input(&app, || {
@@ -581,17 +583,17 @@ fn allow_typing(app: AppHandle, state: State<App>, allowed: bool) {
     let Some(popup) = app.get_webview_window("popup") else {
         return;
     };
-    if allowed && !windows::is_active(&popup) {
-        *state.keyboard_from.lock().unwrap() = windows::active_window();
+    if allowed && !system::is_active(&popup) {
+        *state.keyboard_from.lock().unwrap() = system::active_window();
     }
-    windows::let_clicks_activate(&popup, allowed);
+    system::let_clicks_activate(&popup, allowed);
 }
 
 /// The player clicked one.
 #[tauri::command]
 fn start_typing(app: AppHandle) {
     if let Some(popup) = app.get_webview_window("popup") {
-        windows::take_keyboard(&popup);
+        system::take_keyboard(&popup);
         let _ = popup.as_ref().set_focus(); // the page inside it
     }
 }
@@ -600,8 +602,10 @@ fn start_typing(app: AppHandle) {
 #[tauri::command]
 fn stop_typing(app: AppHandle) {
     let popup = app.get_webview_window("popup");
-    if popup.is_some_and(|p| windows::is_active(&p)) {
-        windows::activate(*app.state::<App>().keyboard_from.lock().unwrap());
+    if popup.is_some_and(|p| system::is_active(&p)) {
+        // Not while holding the lock: this can wait for the main thread, which may want it too.
+        let from = *app.state::<App>().keyboard_from.lock().unwrap();
+        system::activate(from);
     }
 }
 
@@ -616,7 +620,7 @@ fn close_popup(app: AppHandle) {
 fn resize_popup(app: AppHandle, state: State<App>, id: u64, width: f64, height: f64) {
     let cursor = *state.cursor.lock().unwrap();
     if state.popup_id.load(Ordering::SeqCst) == id {
-        windows::show_popup(&app, cursor, width, height);
+        system::show_popup(&app, cursor, width, height);
     }
 }
 
@@ -639,7 +643,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             match button {
                 MouseButton::Left => open_main(app),
                 MouseButton::Right => {
-                    *app.state::<App>().menu_at.lock().unwrap() = windows::cursor();
+                    *app.state::<App>().menu_at.lock().unwrap() = system::cursor();
                     // The page answers with place_menu once it is up to date.
                     let _ = app.emit_to("menu", "open-menu", ());
                 }
@@ -652,13 +656,13 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 
 #[tauri::command]
 fn place_menu(app: AppHandle, state: State<App>, width: f64, height: f64, edge: f64) {
-    windows::show_menu(&app, *state.menu_at.lock().unwrap(), width, height, edge);
+    system::show_menu(&app, *state.menu_at.lock().unwrap(), width, height, edge);
 }
 
 #[tauri::command]
 fn close_menu(app: AppHandle) {
     if let Some(menu) = app.get_webview_window("menu") {
-        windows::hide(&menu);
+        system::hide(&menu);
     }
 }
 
@@ -689,7 +693,7 @@ fn choose_mode(app: AppHandle, state: State<App>, mode: Mode) -> Result<(), Stri
 fn settings_file(identifier: &str) -> PathBuf {
     let folder = match std::env::var_os("EXILE_ARMOURY_CONFIG") {
         Some(folder) => PathBuf::from(folder),
-        None => PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join(identifier),
+        None => system::settings_folder().join(identifier),
     };
     folder.join("settings.json")
 }
@@ -802,7 +806,7 @@ pub fn run() {
             let popup = app.get_webview_window("popup").expect("popup window");
             popup.set_ignore_cursor_events(true)?; // until place_popup says otherwise
             let main = app.get_webview_window("main").expect("main window");
-            windows::move_to_second_monitor(&main);
+            system::move_to_second_monitor(&main);
             if !starts_minimized(&handle) {
                 open_main(&handle);
             }
@@ -820,7 +824,7 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 if let Some(w) = window.app_handle().get_webview_window(window.label()) {
-                    windows::hide(&w);
+                    system::hide(&w);
                 }
             }
         })
