@@ -9,6 +9,7 @@ const licenceFiles = (folder) =>
     .filter((f) => f.isFile() && /^(licen[cs]e|copying|copyright|notice|unlicense)/i.test(f.name))
     .map((f) => read(join(folder, f.name)));
 
+const target = process.platform === "darwin" ? "aarch64-apple-darwin" : "x86_64-pc-windows-msvc";
 const metadata = JSON.parse(
   execFileSync(
     "cargo",
@@ -16,7 +17,7 @@ const metadata = JSON.parse(
       "metadata",
       "--format-version=1",
       "--locked",
-      "--filter-platform=x86_64-pc-windows-msvc",
+      `--filter-platform=${target}`,
       "--manifest-path=src-tauri/Cargo.toml",
     ],
     { encoding: "utf8", maxBuffer: 1 << 28 },

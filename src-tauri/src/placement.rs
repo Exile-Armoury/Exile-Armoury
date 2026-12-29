@@ -11,15 +11,39 @@ use std::sync::mpsc::{channel, Sender};
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
-use tauri::{AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewWindow};
+use tauri::{
+    AppHandle, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition, Position,
+    WebviewWindow,
+};
 
 /// A window that is being dragged is only saved once it stays still for this long.
 const SETTLED: Duration = Duration::from_millis(500);
 
+/// Places are in real pixels in Windows, and in points on a Mac. A Mac counts the pixels of each
+/// monitor at that monitor's own scale, so the same pixel can be on two of them.
+const IN_POINTS: bool = cfg!(target_os = "macos");
+
+/// How many real pixels one step of a place is, on a monitor with this scale.
+fn step(scale: f64) -> f64 {
+    if IN_POINTS {
+        scale
+    } else {
+        1.0
+    }
+}
+
+fn place(x: f64, y: f64) -> Position {
+    if IN_POINTS {
+        LogicalPosition::new(x, y).into()
+    } else {
+        PhysicalPosition::new(x.round() as i32, y.round() as i32).into()
+    }
+}
+
 /// What is saved, in window.json next to the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 struct Placement {
-    /// In real pixels, on whichever monitor that is.
+    /// On whichever monitor that is.
     x: i32,
     y: i32,
     /// In CSS pixels, so it stays right when the scale of the monitor changes.
@@ -29,25 +53,27 @@ struct Placement {
     maximized: bool,
 }
 
-/// The part of a monitor without the taskbar, in real pixels.
+/// The part of a monitor without the taskbar, or a Mac's menu bar and Dock.
 #[derive(Debug, Clone, Copy)]
 struct Area {
     x: f64,
     y: f64,
     width: f64,
     height: f64,
+    /// How many steps of a place one CSS pixel is.
     scale: f64,
 }
 
 impl Area {
     fn of(monitor: &Monitor) -> Self {
         let area = monitor.work_area();
+        let step = step(monitor.scale_factor());
         Self {
-            x: area.position.x.into(),
-            y: area.position.y.into(),
-            width: area.size.width.into(),
-            height: area.size.height.into(),
-            scale: monitor.scale_factor(),
+            x: f64::from(area.position.x) / step,
+            y: f64::from(area.position.y) / step,
+            width: f64::from(area.size.width) / step,
+            height: f64::from(area.size.height) / step,
+            scale: monitor.scale_factor() / step,
         }
     }
 
@@ -69,7 +95,7 @@ fn fit(
     usual: (f64, f64),
     main: Area,
     all: &[Area],
-) -> (PhysicalPosition<i32>, LogicalSize<f64>) {
+) -> ((i32, i32), LogicalSize<f64>) {
     let (width, height) = saved.map_or(usual, |s| (s.width, s.height));
     let last = saved.and_then(|s| {
         let on = all.iter().filter(|area| area.holds(s) > 0.0);
@@ -91,7 +117,7 @@ fn fit(
         // A little above the middle looks centered.
         None => (room_x * 0.5, room_y * 0.45),
     };
-    let at = PhysicalPosition::new((area.x + x).round() as i32, (area.y + y).round() as i32);
+    let at = ((area.x + x).round() as i32, (area.y + y).round() as i32);
     (at, size)
 }
 
@@ -135,15 +161,17 @@ fn put_back(window: &WebviewWindow, saved: Option<&Placement>) -> tauri::Result<
         .inner_size()?
         .to_logical::<f64>(window.scale_factor()?);
     let all: Vec<_> = monitors.iter().map(Area::of).collect();
-    let (at, size) = fit(saved, (usual.width, usual.height), Area::of(main), &all);
+    let ((x, y), size) = fit(saved, (usual.width, usual.height), Area::of(main), &all);
+    let (x, y) = (f64::from(x), f64::from(y));
     // First to the right monitor, which can change the window's scale and with that its size.
-    window.set_position(at)?;
+    window.set_position(place(x, y))?;
     window.set_size(size)?;
-    // It has an edge that can't be seen, for resizing.
+    // In Windows it has an edge that can't be seen, for resizing.
     let (outer, inner) = (window.outer_position()?, window.inner_position()?);
-    window.set_position(PhysicalPosition::new(
-        at.x - (inner.x - outer.x),
-        at.y - (inner.y - outer.y),
+    let step = step(window.scale_factor()?);
+    window.set_position(place(
+        x - f64::from(inner.x - outer.x) / step,
+        y - f64::from(inner.y - outer.y) / step,
     ))
 }
 
@@ -158,7 +186,7 @@ pub fn changed(app: &AppHandle) {
 pub fn maximize_again(window: &WebviewWindow) {
     if let Some(keeper) = window.try_state::<Keeper>() {
         if keeper.maximize.swap(false, Ordering::SeqCst) {
-            crate::windows::maximize(window);
+            crate::system::maximize(window);
         }
     }
 }
@@ -182,13 +210,13 @@ pub fn save(app: &AppHandle) {
     }
 }
 
-/// `None` while it is minimized, which isn't a place to open it.
+/// `None` while it is minimized or full screen, which aren't places to open it.
 fn current(
     window: &WebviewWindow,
     before: Option<Placement>,
     waiting: bool,
 ) -> tauri::Result<Option<Placement>> {
-    if window.is_minimized()? {
+    if window.is_minimized()? || window.is_fullscreen()? {
         return Ok(None);
     }
     let maximized = waiting || window.is_maximized()?;
@@ -199,10 +227,12 @@ fn current(
         }));
     }
     let (at, size) = (window.inner_position()?, window.inner_size()?);
-    let size = size.to_logical::<f64>(window.scale_factor()?);
+    let scale = window.scale_factor()?;
+    let size = size.to_logical::<f64>(scale);
+    let whole = |along: i32| (f64::from(along) / step(scale)).round() as i32;
     Ok(Some(Placement {
-        x: at.x,
-        y: at.y,
+        x: whole(at.x),
+        y: whole(at.y),
         width: size.width,
         height: size.height,
         maximized,
@@ -241,7 +271,7 @@ mod tests {
 
     fn fits(saved: Option<Placement>, all: &[Area]) -> (i32, i32, f64, f64) {
         let (at, size) = fit(saved.as_ref(), (480.0, 760.0), MAIN, all);
-        (at.x, at.y, size.width, size.height)
+        (at.0, at.1, size.width, size.height)
     }
 
     #[test]

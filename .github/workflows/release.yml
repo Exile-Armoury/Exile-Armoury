@@ -1,4 +1,5 @@
-# Push a tag such as v0.2.0 to build the installer and attach it to a release.
+# Push a tag such as v0.2.0 to build the app for Windows and macOS, and release both together.
+# Everything is collected in a draft release, which only the maintainer sees until the last job publishes it.
 name: Release
 
 on:
@@ -9,34 +10,49 @@ permissions:
   contents: write
 
 jobs:
-  installer:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # The release page shows this version's part of the changelog.
+      - name: Check the tag, and get the release notes
+        run: |
+          node scripts/release.mjs notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+      # The release gets the trade site's newest lists. If the site refuses, it keeps the ones in the repo.
+      - name: Update the trade site's lists
+        run: npm run trade || echo "::warning::The trade site's lists were not updated. This release uses the ones in the repo."
+      # If this job runs again, it uses the same draft.
+      - name: Start a draft release with the lists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft || true)
+          if [ "$draft" = false ]; then echo "::error::$GITHUB_REF_NAME is already published"; exit 1; fi
+          if [ -z "$draft" ]; then
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Exile Armoury $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          tar -czf lists.tar.gz src-tauri/core/data/{trade-filters,trade,pictures}.tsv
+          gh release upload "$GITHUB_REF_NAME" lists.tar.gz --clobber
+
+  windows:
+    needs: draft
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check the tag matches the app version
-        shell: pwsh
-        run: |
-          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME but app version $version" }
-      # The release page shows this version's part of the changelog.
-      - name: Get the release notes
-        shell: pwsh
-        run: |
-          $version = [regex]::Escape($env:GITHUB_REF_NAME.TrimStart("v"))
-          $changelog = Get-Content CHANGELOG.md -Raw
-          $notes = [regex]::Match($changelog, "(?ms)^## $version(?!\S)[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
-          if (!$notes) { throw "CHANGELOG.md has nothing for $env:GITHUB_REF_NAME" }
-          Set-Content "$env:RUNNER_TEMP/notes.md" $notes
-          $notes
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      # The release gets the trade site's newest lists. If the site refuses, it keeps the ones in the repo.
-      - name: Update the trade site's lists
+      - name: Use the trade site's newest lists
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: npm run trade || echo "::warning::The trade site's lists were not updated. This release uses the ones in the repo."
+        run: gh release download "$GITHUB_REF_NAME" --pattern lists.tar.gz && tar -xzf lists.tar.gz
       # Nothing is released unless every offline test passes.
       - run: npm run test:all
       - name: Build and sign the installer
@@ -44,31 +60,72 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      - name: Publish the release
-        shell: pwsh
+      - name: Add it to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cd src-tauri/target/release/bundle/nsis
+          mv ./*-setup.exe Exile-Armoury-setup.exe
+          mv ./*-setup.exe.sig Exile-Armoury-setup.exe.sig
+          gh release upload "$GITHUB_REF_NAME" Exile-Armoury-setup.exe{,.sig} --clobber
+
+  mac:
+    needs: draft
+    runs-on: macos-latest # Apple silicon
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Use the trade site's newest lists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --pattern lists.tar.gz && tar -xzf lists.tar.gz
+      # Nothing is released unless every offline test passes.
+      - run: npm run check
+      - run: npm run test:rust
+      - run: npm run test:mac
+      - name: Build and sign the app
+        run: npm run tauri build -- --config src-tauri/tauri.release.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # Players download the .zip, and installed copies the .tar.gz.
+      - name: Add it to the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $ErrorActionPreference = "Stop"
-          $built = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe
-          $signature = (Get-Content "$($built.FullName).sig" -Raw).Trim()
-          # Installed copies only accept updates signed with the key they know.
-          function Get-KeyId($text) {
-            $line = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($text)).Split("`n")[1]
-            [Convert]::ToHexString([Convert]::FromBase64String($line)[2..9])
-          }
-          $known = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).plugins.updater.pubkey
-          if ((Get-KeyId $signature) -ne (Get-KeyId $known)) { throw "Signed with a different key than the app's pubkey" }
-          Copy-Item $built.FullName Exile-Armoury-setup.exe
-          # Installed copies read latest.json to find updates.
-          @{
-            version = $env:GITHUB_REF_NAME.TrimStart("v")
-            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-            platforms = @{
-              "windows-x86_64" = @{
-                signature = $signature
-                url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/Exile-Armoury-setup.exe"
-              }
-            }
-          } | ConvertTo-Json -Depth 5 | Set-Content latest.json
-          gh release create $env:GITHUB_REF_NAME Exile-Armoury-setup.exe latest.json --title "Exile Armoury $env:GITHUB_REF_NAME" --notes-file "$env:RUNNER_TEMP/notes.md"
+          cd src-tauri/target/release/bundle/macos
+          codesign --verify --deep --strict "Exile Armoury.app" # macOS calls the app damaged without this
+          ditto -c -k --keepParent "Exile Armoury.app" Exile-Armoury-mac.zip
+          mv "Exile Armoury.app.tar.gz" Exile-Armoury-mac.app.tar.gz
+          mv "Exile Armoury.app.tar.gz.sig" Exile-Armoury-mac.app.tar.gz.sig
+          gh release upload "$GITHUB_REF_NAME" Exile-Armoury-mac.zip Exile-Armoury-mac.app.tar.gz{,.sig} --clobber
+
+  publish:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # Installed copies read latest.json to find updates.
+      - name: Check the signatures, and write latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir release
+          node scripts/release.mjs latest "$GITHUB_REF_NAME" release
+          gh release upload "$GITHUB_REF_NAME" release/latest.json --clobber
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in lists.tar.gz Exile-Armoury-setup.exe.sig Exile-Armoury-mac.app.tar.gz.sig; do
+            gh release delete-asset "$GITHUB_REF_NAME" "$file" --yes
+          done
+          gh release edit "$GITHUB_REF_NAME" --draft=false
