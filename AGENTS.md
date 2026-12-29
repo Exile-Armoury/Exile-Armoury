@@ -68,6 +68,7 @@ Run only what the change needs, and save full runs for a finished batch.
 - Saved data or other Rust code: `npm run test:rust`
 - Windows, settings, item views or price checks: `npm run test:app`. It runs the real app offline, in a hidden session that leaves the screen, focus and clipboard alone
 - Focus, Esc or the tray menu: `npm run test:focus`. It takes over the mouse and keyboard, so ask first. GitHub runs it on every push
+- The macOS version: `npm run test:mac`, on a Mac. It takes over the screen, mouse and keyboard, so ask first. GitHub runs it on every push
 - Styles: look at the screen too
 - To run the app: `npm run tauri dev`
 
