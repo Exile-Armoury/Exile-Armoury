@@ -9,7 +9,7 @@
 
 ## Release
 
-1. Run `npm run test:all`, then `npm run test:live` once.
+1. In Windows, run `npm run test:all`, then `npm run test:live` once. The Mac tests must have passed on GitHub.
 2. Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 3. Review the lines under `## Unreleased` together, not one by one. None may contradict or repeat another, the last releases or `docs/guide.md`, or describe something that was changed again or that players would not notice. Show the maintainer the old and new wording of any change.
 4. In `CHANGELOG.md`, rename `## Unreleased` to the version. The release fails without a part for it.

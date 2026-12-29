@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - Added a version for Macs with Apple silicon and macOS 26 or later.
 - Prices in the overlay no longer appear on the wrong side for a moment when it opens to the left of the pointer.

@@ -56,7 +56,7 @@ Protecting the project:
 ## Goals
 
 - **A small app.** Before adding a library, data or pictures, look for a way without it. Say how much a change adds if it makes the installer noticeably larger.
-- **A macOS version by 1.0.** Keep Windows-only code in its own files, and prefer what works on both.
+- **Windows and macOS.** Keep code for one system in its own files, and prefer what works on both.
 - **Our own GGG API key,** once GGG accepts applications again. Never use another app's.
 
 ## Commands and tests
