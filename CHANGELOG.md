@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a version for Macs with Apple silicon and macOS 26 or later.
+
 ## 0.7.2
 
 - Price checks for uniques start with nothing selected, and use the item's exact roll for each modifier you select.
