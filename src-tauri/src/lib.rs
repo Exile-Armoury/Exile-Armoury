@@ -766,6 +766,10 @@ pub fn run() {
     let builder = tauri::Builder::default().manage(state);
     #[cfg(windows)]
     let builder = builder.manage(titlebar::SnapArea::default());
+    // Started hidden, the app would otherwise come to the front with its first window: the overlay,
+    // in the middle of the game. `open_main` does it when it should.
+    #[cfg(target_os = "macos")]
+    let builder = builder.activate_ignoring_other_apps(false);
     builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             open_main(app)

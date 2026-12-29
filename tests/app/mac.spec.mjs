@@ -104,6 +104,7 @@ test.describe("the overlay", () => {
     await expect.poll(() => app.shown(OVERLAY)).toBeTruthy();
     await moment();
     picture("overlay");
+    expect(game).toEqual([]); // it is still the active app
 
     desktop.run("press", W);
     await expect.poll(() => game).toContain(`key ${W}`);
