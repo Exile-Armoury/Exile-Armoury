@@ -54,6 +54,8 @@ const test = base.extend({
     const closed = new Promise((resolve) => running.once("exit", resolve));
     const history = join(folder, "history.json");
     try {
+      // It saves this once it has started. A copy made before that isn't noticed.
+      await expect.poll(() => existsSync(place), { timeout: 20_000 }).toBe(true);
       await use({
         /** One of its windows, if it is on screen. */
         shown: (layer) => JSON.parse(desktop.run("windows", running.pid)).find((each) => each.layer === layer),
