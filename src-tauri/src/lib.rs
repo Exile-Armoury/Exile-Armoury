@@ -361,7 +361,7 @@ fn watch_clipboard(app: AppHandle) {
             if system::clipboard_changes() == seen {
                 continue;
             }
-            thread::sleep(system::COPY_TIME);
+            system::wait_for_copy();
             let now = system::clipboard_changes();
             if !can_read_items() {
                 seen = now;
