@@ -40,9 +40,9 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         show_state(&handle, &shown_modes, &shown_update);
     });
 
-    let icon = app.default_window_icon().expect("the app has an icon");
     TrayIconBuilder::with_id("tray")
-        .icon(icon.clone())
+        // macOS draws it in the menu bar's own colour.
+        .icon_templated(tauri::include_image!("icons/menubar.png"))
         .tooltip("Exile Armoury")
         .menu(&menu)
         .on_menu_event(move |app, event| {
