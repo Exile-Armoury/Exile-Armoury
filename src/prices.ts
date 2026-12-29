@@ -137,6 +137,8 @@ const MOST_COUNTED = 10_000;
 const SHOWN = 10;
 /** Some uniques have one of dozens of modifiers. */
 const MOST_MODIFIERS = 12;
+/** What a search can ask to be the same. The overlay only shows what comes after it. */
+const CHOICE = /^(Rarity|Base|Hint): /;
 /** About how long a browser takes to open. */
 const OPENING = 2000;
 const VALUES = { exact: "Exact Roll", tier: "Same Tier", any: "Any Roll" };
@@ -257,7 +259,7 @@ export function lastPrice(checks: Checked[]) {
 function searchedFor({ filters, listings, need: [need, counted] }: NonNullable<Checked["search"]>) {
   const texts = filters.map(([text, min, max, fractured]) => {
     // The buttons don't say these either.
-    const name = min === null ? text.replace(/^(Rarity|Base): /, "") : text.replace(/^(Sockets|Quality) [\d.]+$/, "$1");
+    const name = min === null ? text.replace(CHOICE, "") : text.replace(/^(Sockets|Quality) [\d.]+$/, "$1");
     const limits = max === null ? (min === null ? "" : ` (${min}+)`) : ` (${min ?? 0}-${max})`;
     return `${name}${limits}${fractured ? " Fractured" : ""}`;
   });
@@ -831,9 +833,9 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return button;
   }
 
-  /** The item's rarity or base, such as "Rare". It has to be the same while it is pressed. */
+  /** The item's rarity, base or hint, such as "Rare". It has to be the same while it is pressed. */
   function sameButton(filter: Filter) {
-    const button = el("button", "", filter.text.replace(/^(Rarity|Base): /, "")) as HTMLButtonElement;
+    const button = el("button", "", filter.text.replace(CHOICE, "")) as HTMLButtonElement;
     button.type = "button";
     button.setAttribute("aria-label", filter.text);
     button.ariaPressed = String(filter.on);
@@ -848,12 +850,12 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   function drawFilters() {
     const options = el("div", "options");
     const about = filters.filter((filter) => filter.option);
-    for (const start of ["Rarity: ", "Base: "]) {
+    for (const start of ["Rarity: ", "Base: ", "Hint: "]) {
       options.append(...about.filter((filter) => filter.text.startsWith(start)).map(sameButton));
     }
     options.append(...about.filter((filter) => filter.value !== null).map(valueButton));
     // Such as Corrupted.
-    const marks = about.filter((filter) => filter.value === null && !/^(Rarity|Base): /.test(filter.text));
+    const marks = about.filter((filter) => filter.value === null && !CHOICE.test(filter.text));
     options.append(...marks.map((filter) => el("span", "badge bad", filter.text)));
     // In the same order as the item's own card.
     list.replaceChildren(sectionHeading("Search For", "Min", "Max", "Tier"), el("div", "kind first", "Item"), options);

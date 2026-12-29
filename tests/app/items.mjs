@@ -167,6 +167,54 @@ Cannot be used more than once per second
 --------
 Flavour text.`;
 
+/** Copied from the game. */
+export const jewel = `Item Class: Jewels
+Rarity: Magic
+Perforating Emerald of Alacrity
+--------
+Item Level: 79
+--------
+{ Prefix Modifier "Perforating" (Tier: 1) — Damage, Attack }
+9(9-12)% increased Damage with Bows
+{ Suffix Modifier "of Alacrity" (Tier: 1) — Attack, Speed }
+3(2-4)% increased Attack Speed
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.`;
+
+/** Copied from the game. */
+export const waystone = `Item Class: Waystones
+Rarity: Magic
+Precise Waystone (Tier 1)
+--------
+Monster Level: 65
+Revives Available: 5
+Pack Size: +7% (augmented)
+Waystone Drop Chance: +10% (augmented)
+--------
+Item Level: 60
+--------
+{ Prefix Modifier "Precise" (Tier: 1) }
+Monsters have 16(10-20)% increased Accuracy Rating
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.`;
+
+/** Copied from the game. */
+export const ultimatum = `Item Class: Inscribed Ultimatum
+Rarity: Currency
+Inscribed Ultimatum
+--------
+Area Level: 80
+Number of Trials: 10
+Deadly
+--------
+Item Level: 80
+--------
+Mortals spend their lives wondering which
+fate shall be theirs. Chaos takes amusement
+in knowing the answer: all of them.
+--------
+Take this item to The Temple of Chaos to participate in a Trial of Chaos.`;
+
 /** Shields have three classes since 1.0. */
 export const towerShield = `Item Class: Tower Shields
 Rarity: Magic

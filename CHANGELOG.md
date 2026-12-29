@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Price checks now work for jewels, tablets, waystones and relics of any rarity, and for Djinn Barya and Inscribed Ultimatum.
+- Modifiers that say "reduced" or "less" can now be selected in price checks.
+
 ## 0.7.2
 
 - Price checks for uniques start with nothing selected, and use the item's exact roll for each modifier you select.
