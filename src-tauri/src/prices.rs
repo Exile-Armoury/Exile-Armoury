@@ -506,10 +506,7 @@ fn chosen(state: &App, text: &str, choice: Option<Choice>) -> Result<(Search, St
     let mut search = Search::of(text).ok_or("That item can't be searched for.")?;
     match &choice {
         Some(choice) => search.choose(choice),
-        None => {
-            search.accept(&settings.lowest_roll);
-            search.listings = settings.listings;
-        }
+        None => search.listings = settings.listings,
     }
     Ok((search, league))
 }

@@ -22,7 +22,7 @@ use std::process::Command;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{mpsc, OnceLock};
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 const CURSOR_GAP: f64 = 24.0;
 /// The game's bundle identifier.
@@ -184,6 +184,15 @@ pub fn show_quietly(window: &WebviewWindow) {
             window.deminiaturize(None);
         }
         window.orderFrontRegardless();
+    });
+}
+
+/// What a double-click on the title bar does: as large as fits, but not full screen.
+pub fn maximize(window: &WebviewWindow) {
+    with_window(window, |window, _| {
+        if !window.isZoomed() {
+            window.zoom(None);
+        }
     });
 }
 
@@ -519,18 +528,6 @@ pub fn show_popup(app: &AppHandle, cursor: (i32, i32), width: f64, height: f64) 
         Some(flipped)
     });
     shown.flatten().unwrap_or_default()
-}
-
-/// Starts the main window on a second monitor when there is one.
-pub fn move_to_second_monitor(window: &WebviewWindow) {
-    let (Ok(monitors), Ok(Some(primary))) = (window.available_monitors(), window.primary_monitor())
-    else {
-        return;
-    };
-    if let Some(second) = monitors.iter().find(|m| m.position() != primary.position()) {
-        let origin = second.work_area().position;
-        let _ = window.set_position(PhysicalPosition::new(origin.x + 40, origin.y + 40));
-    }
 }
 
 #[cfg(test)]

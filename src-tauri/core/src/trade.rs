@@ -6,7 +6,7 @@ use base64::{engine::general_purpose::URL_SAFE, Engine};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
 const SITE: &str = "https://www.pathofexile.com/trade2/search/poe2";
@@ -156,6 +156,20 @@ fn rolled(text: &str, site: &str) -> Option<Option<f64>> {
 /// How many percent lower than its own roll to accept, where a tier isn't known.
 const CLOSE: u32 = 10;
 
+/// The minimums a filter can start with, by the names `src/prices.ts` uses: its own roll, or the
+/// lowest of the same tier. Implicits have no tiers, so theirs is their own roll.
+fn minimums(filter: &Filter) -> BTreeMap<&'static str, f64> {
+    let Some(value) = filter.value.filter(|_| !filter.option) else {
+        return BTreeMap::new();
+    };
+    let tier = match filter.tier {
+        _ if filter.kind == Kind::Implicit => value,
+        Some((lowest, _)) => lowest,
+        None => lower(value, CLOSE),
+    };
+    BTreeMap::from([("exact", value), ("tier", tier)])
+}
+
 /// `value` less a percentage of it, without more decimals than it had.
 fn lower(value: f64, percent: u32) -> f64 {
     let decimals = if value.fract() == 0.0 { 1.0 } else { 10.0 };
@@ -285,6 +299,8 @@ pub struct Filter {
     /// The lowest and highest to accept. `None` accepts any.
     pub min: Option<f64>,
     pub max: Option<f64>,
+    /// See `minimums`. Empty for what is about the item itself.
+    pub minimums: BTreeMap<&'static str, f64>,
     /// The lowest and highest roll of the modifier's tier, if that is known.
     pub tier: Option<(f64, f64)>,
     /// The tier of each modifier in it, if known.
@@ -308,6 +324,9 @@ pub struct Filter {
     /// The site's ids for it when it is fractured.
     #[serde(skip)]
     fracture: Vec<&'static str>,
+    /// The ids of the modifiers a sum adds up. Empty if one of them isn't certain.
+    #[serde(skip)]
+    parts: Vec<&'static str>,
     /// Its id once it is the sum of several modifiers.
     #[serde(skip)]
     total_id: Option<&'static str>,
@@ -358,6 +377,10 @@ pub struct Search {
     /// How many of the counted filters an item needs. All of them would find almost nothing.
     pub need: usize,
     pub listings: Listings,
+    /// Asks for the modifiers a sum adds up instead of the sum, unless that has a limit. Items need
+    /// all of them. Otherwise any roll of Fire Resistance would find Cold Resistance too.
+    #[serde(skip)]
+    same_modifiers: bool,
     /// What was done to other items but not to this one, by the site's names. Those are left out.
     #[serde(skip)]
     without: Vec<&'static str>,
@@ -381,6 +404,7 @@ pub struct Choice {
     pub filters: Vec<(bool, Option<f64>, Option<f64>, bool)>,
     pub need: usize,
     pub listings: Listings,
+    pub same_modifiers: bool,
 }
 
 fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
@@ -389,6 +413,7 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         value,
         min: value,
         max: None,
+        minimums: BTreeMap::new(),
         tier: None,
         levels: vec![],
         kind: Kind::Other,
@@ -400,6 +425,7 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         plain: None,
         fractured: None,
         fracture: vec![],
+        parts: vec![],
         total_id: None,
         place: Place::Stat,
         ids,
@@ -469,9 +495,18 @@ fn modifiers(item: &Item) -> Vec<Filter> {
         let known = same.tier.is_some() || new.tier.is_some();
         let mut levels = std::mem::take(&mut same.levels);
         add_levels(&mut levels, new.levels);
+        let mut parts = std::mem::take(&mut same.parts);
+        if parts.is_empty() || new.parts.is_empty() {
+            parts.clear();
+        } else {
+            parts.extend(new.parts);
+            parts.sort_unstable();
+            parts.dedup();
+        }
         *same = Filter {
             total_id: pseudo(site),
             levels,
+            parts,
             // With an implicit in it, it still belongs with the prefixes or suffixes.
             kind: same.kind.max(new.kind),
             tier: tiers.filter(|_| known).map(|(a, b)| (a.0 + b.0, a.1 + b.1)),
@@ -488,7 +523,13 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 let site = "+#% Elemental Resistance";
                 let text = site.replace('#', &total.to_string());
                 let id = "pseudo.pseudo_total_elemental_resistance";
+                let own = shape(&m.text);
+                let known = STATS
+                    .iter()
+                    .filter(|s| s.id.starts_with(from) && s.shape == own);
+                let parts: Vec<_> = known.map(|s| s.id).collect();
                 let new = Filter {
+                    parts: if parts.len() == 1 { parts } else { vec![] },
                     tier: tier_of(m, elemental_resistance),
                     levels: levels([m]),
                     kind: m.kind,
@@ -528,6 +569,7 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                         && !UNWANTED.is_match(&m.text)),
                 fractured,
                 fracture,
+                parts: if ids.len() == 1 { ids.clone() } else { vec![] },
                 ..filter(&m.text, value.filter(|_| one), ids)
             };
             add(new, stat.text);
@@ -606,8 +648,9 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
     let normal = item.rarity == Rarity::Normal;
     let mut found = vec![];
     if extras.level > 0.0 {
+        // It only matters for crafting, which is what normal items are for.
         let level = Some(extras.level);
-        found.push(option("Item Level", level, true, Place::Type, "ilvl"));
+        found.push(option("Item Level", level, normal, Place::Type, "ilvl"));
     }
     if quality > 0.0 {
         let quality = Some(quality);
@@ -675,7 +718,7 @@ impl Search {
             return None;
         }
         if unique {
-            // It is priced by its name.
+            // Every one has the lowest rolls, so it is priced by its name until a roll is chosen.
             filters.iter_mut().for_each(|f| f.on = false);
         }
         let mut totals: Vec<_> = totals(item).collect();
@@ -704,18 +747,25 @@ impl Search {
         };
         filters.splice(0..0, totals);
         filters.extend(options(item, quality, base, category));
-        Some(Self {
+        for filter in &mut filters {
+            filter.minimums = minimums(filter);
+        }
+        let mut search = Self {
             filters,
             // Up to three are few enough to want them all.
             need: on - on / 4,
             listings: Listings::default(),
+            same_modifiers: false,
             without: missing(item),
             name: name.filter(|_| unique).map(str::to_string),
             base: base.map(str::to_string),
             category,
             unique,
             identified: unique && item.unidentified && name.is_some(),
-        })
+        };
+        let has_tiers = matches!(item.rarity, Rarity::Magic | Rarity::Rare);
+        search.accept(if has_tiers { "tier" } else { "exact" });
+        Some(search)
     }
 
     /// For text copied from the game.
@@ -723,18 +773,10 @@ impl Search {
         Self::new(&parse_item(text)?)
     }
 
-    /// Sets every minimum by the player's setting: "tier" for the lowest roll of the same tier,
-    /// "any", or how many percent lower than the item's own roll. Leaves maximums open.
-    /// Implicits have no tiers, so "tier" is their own roll.
-    pub fn accept(&mut self, lowest: &str) {
-        for filter in self.filters.iter_mut().filter(|f| !f.option) {
-            let close = |percent| filter.value.map(|value| lower(value, percent));
-            filter.min = match (lowest, lowest.parse()) {
-                ("any", _) => None,
-                (_, Ok(percent)) => close(percent),
-                _ if filter.kind == Kind::Implicit => filter.value,
-                _ => filter.tier.map(|(min, _)| min).or(close(CLOSE)),
-            };
+    /// Sets every minimum to one of `minimums`.
+    fn accept(&mut self, values: &str) {
+        for filter in &mut self.filters {
+            filter.min = filter.minimums.get(values).copied().or(filter.min);
         }
     }
 
@@ -748,6 +790,7 @@ impl Search {
         }
         self.need = choice.need;
         self.listings = choice.listings;
+        self.same_modifiers = choice.same_modifiers;
     }
 
     /// The search as the site writes it.
@@ -781,10 +824,18 @@ impl Search {
             query["filters"]["misc_filters"]["filters"]["identified"] = json!({ "option": "true" });
         }
 
-        let counted = || self.filters.iter().filter(|f| f.is_counted());
+        let by_parts = |f: &Filter| {
+            self.same_modifiers && f.sum && !f.parts.is_empty() && f.min.or(f.max).is_none()
+        };
+        let counted = || {
+            let all = self.filters.iter().filter(|f| f.is_counted());
+            all.filter(|f| !by_parts(f))
+        };
         let most = counted().count();
+        let needed = self.filters.iter().filter(|f| f.is_counted()).count() - most;
+        let need = self.need.saturating_sub(needed);
         // The site refuses a search that is too complex, and "count" costs more than "and".
-        let need_all = self.need >= most && counted().all(|f| f.ids.len() == 1);
+        let need_all = need >= most && counted().all(|f| f.ids.len() == 1);
         // What an item must have, and what it must have some of. Both are in the app's order.
         let mut all = vec![];
         let mut some = vec![];
@@ -807,6 +858,10 @@ impl Search {
                     groups
                         .push(json!({ "type": "count", "value": { "min": 1 }, "filters": these }));
                 }
+                continue;
+            }
+            if by_parts(filter) {
+                all.extend(filter.parts.iter().map(|id| json!({ "id": id })));
                 continue;
             }
             let stats = if need_all { &mut all } else { &mut some };
@@ -848,7 +903,7 @@ impl Search {
             groups.insert(0, json!({ "type": "and", "filters": all }));
         }
         if !some.is_empty() {
-            let need = self.need.clamp(1, most);
+            let need = need.clamp(1, most);
             let these = json!({ "type": "count", "value": { "min": need }, "filters": some });
             groups.push(these);
         }
@@ -901,7 +956,9 @@ mod tests {
 
     fn close(text: &str) -> Search {
         let mut search = Search::of(text).unwrap();
-        search.accept("10");
+        for filter in search.filters.iter_mut().filter(|f| !f.option) {
+            filter.min = filter.value.map(|value| lower(value, CLOSE));
+        }
         search
     }
 
@@ -1189,6 +1246,21 @@ mod tests {
         assert_eq!(q["type"], "Fierce Greathelm");
         assert_eq!(q["stats"][0]["filters"], json!([]));
         assert!(q["filters"].get("equipment_filters").is_none());
+        assert!(q["filters"]["type_filters"]["filters"]
+            .get("ilvl")
+            .is_none());
+    }
+
+    #[test]
+    fn uniques_are_searched_by_their_exact_rolls() {
+        let mut belt = Search::of("Item Class: Belts\nRarity: Unique\nMeginord's Girdle\nRawhide Belt\n--------\nItem Level: 81\n--------\n{ Implicit Modifier — Life }\n36(30-40)% increased Life Recovery from Flasks\n--------\n{ Unique Modifier — Attribute }\n+44(40-50) to Strength\n{ Unique Modifier }\n100% increased Flask Charges gained").unwrap();
+        assert!(belt.filters.iter().all(|f| !f.on), "nothing is chosen yet");
+        let rolls: Vec<_> = belt.filters.iter().map(|f| f.min).collect();
+        assert_eq!(rolls, [Some(36.0), Some(44.0), Some(100.0), Some(81.0)]);
+        belt.filters[1].on = true;
+        belt.need = 1;
+        let strength = json!({ "id": "explicit.stat_4080418644", "value": { "min": 44.0 } });
+        assert_eq!(belt.query()["stats"][0]["filters"], json!([strength]));
     }
 
     #[test]
@@ -1262,6 +1334,7 @@ mod tests {
             ],
             need: 4, // more than are on
             listings: Listings::Both,
+            same_modifiers: false,
         };
         assert_eq!(ring.query()["status"]["option"], "securable");
         ring.choose(&choice);
@@ -1278,6 +1351,55 @@ mod tests {
             "Sapphire Ring",
             "the base was switched on"
         );
+    }
+
+    #[test]
+    fn item_level_starts_on_only_for_normal_items() {
+        let level = |rarity: &str| {
+            let text = format!("Item Class: Belts\nRarity: {rarity}\nHeavy Belt\n--------\nItem Level: 80\n--------\n+50 to maximum Life");
+            let filters = Search::of(&text).unwrap().filters;
+            filters.iter().find(|f| f.text == "Item Level").unwrap().on
+        };
+        assert!(level("Normal"));
+        assert!(!level("Magic") && !level("Rare"));
+    }
+
+    #[test]
+    fn any_roll_needs_the_same_modifiers() {
+        let mut ring = Search::of("Item Class: Rings\nRarity: Rare\nTest Loop\nSapphire Ring\n--------\nItem Level: 75\n--------\n+25% to Cold Resistance (implicit)\n--------\n+80 to maximum Life\n+32% to Fire Resistance\n+30% to Lightning Resistance\n+20 to Strength").unwrap();
+        let ids = |ring: &Search| -> Vec<String> {
+            let query = ring.query();
+            let groups = query["stats"].as_array().unwrap();
+            let filters = groups.iter().flat_map(|g| g["filters"].as_array().unwrap());
+            filters
+                .map(|f| f["id"].as_str().unwrap().to_string())
+                .collect()
+        };
+        for filter in ring.filters.iter_mut().filter(|f| !f.option) {
+            (filter.on, filter.min) = (true, None);
+        }
+        ring.need = 3;
+        let total = "pseudo.pseudo_total_elemental_resistance".to_string();
+        assert!(ids(&ring).contains(&total));
+        ring.same_modifiers = true;
+        let own = ids(&ring);
+        assert!(!own.contains(&total));
+        // Life, Strength, Fire and Lightning, then the implicit Cold.
+        assert_eq!(own.len(), 5);
+        assert_eq!(
+            own.iter().filter(|id| id.starts_with("implicit.")).count(),
+            1
+        );
+        // With fewer needed, its resistances still are.
+        ring.need = 2;
+        let stats = &ring.query()["stats"];
+        assert_eq!(stats[0]["type"], "and");
+        assert_eq!(stats[0]["filters"].as_array().unwrap().len(), 3);
+        assert_eq!(stats[1]["value"]["min"], 1);
+        // A number is for the total.
+        let sum = ring.filters.iter_mut().find(|f| f.sum).unwrap();
+        sum.min = Some(60.0);
+        assert!(ids(&ring).contains(&total));
     }
 
     #[test]
@@ -1298,9 +1420,11 @@ mod tests {
         let (low, high) = total.tier.unwrap();
         assert!(low > 22.0 && low < 55.0 && high >= 55.0, "{low}-{high}");
 
-        ring.accept("0");
-        assert_eq!(find(&ring, "Life").min, Some(80.0));
-        ring.accept("any");
+        ring.accept("exact");
+        assert_eq!(find(&ring, "Elemental Resistance").min, Some(55.0));
+        assert_eq!(find(&ring, "Item Level").min, Some(75.0), "not a roll");
+        // An empty box accepts any.
+        ring.filters.iter_mut().for_each(|f| f.min = None);
         let filters = &ring.query()["stats"][0]["filters"];
         let life = json!({ "id": "explicit.stat_3299347043" });
         assert!(filters.as_array().unwrap().contains(&life));
@@ -1470,6 +1594,7 @@ mod tests {
             filters: filters.collect(),
             need: search.need,
             listings: search.listings,
+            same_modifiers: false,
         };
         search.choose(&choice);
         assert_eq!(without(&search), Value::Null);
@@ -1519,7 +1644,7 @@ mod tests {
     #[test]
     fn any_armour_is_not_searched_for() {
         let mut helmet = Search::of("Item Class: Helmets\nRarity: Rare\nTest Crown\nFierce Greathelm\n--------\nArmour: 300\n--------\nItem Level: 81\n--------\n+100 to maximum Life").unwrap();
-        helmet.accept("any");
+        helmet.filters.iter_mut().for_each(|f| f.min = None); // any
         assert!(helmet.query()["filters"].get("equipment_filters").is_none());
     }
 

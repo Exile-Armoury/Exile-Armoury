@@ -22,6 +22,8 @@ const moment = () => new Promise((later) => setTimeout(later, 500));
 
 const test = base.extend({
   settings: [{}, { option: true }],
+  /** Where the window was left, if it was. */
+  left: [null, { option: true }],
 
   desktop: [
     async ({}, use) => {
@@ -35,11 +37,13 @@ const test = base.extend({
     { scope: "worker", timeout: 180_000 },
   ],
 
-  app: async ({ settings, desktop }, use) => {
+  app: async ({ settings, left, desktop }, use) => {
     if (!existsSync(program)) throw new Error(`Build the app first: npm run build:test (no ${program})`);
     const sites = await startSites();
     const folder = mkdtempSync(join(tmpdir(), "exile-armoury-test-"));
     writeFileSync(join(folder, "settings.json"), JSON.stringify({ checkUpdates: false, ...settings }));
+    const place = join(folder, "window.json");
+    if (left) writeFileSync(place, JSON.stringify(left));
     const env = {
       ...process.env,
       EXILE_ARMOURY_CONFIG: folder,
@@ -54,6 +58,7 @@ const test = base.extend({
         /** One of its windows, if it is on screen. */
         shown: (layer) => JSON.parse(desktop.run("windows", running.pid)).find((each) => each.layer === layer),
         copied: () => (existsSync(history) ? readFileSync(history, "utf8") : ""),
+        place: () => (existsSync(place) ? JSON.parse(readFileSync(place, "utf8")) : null),
         isRunning: () => running.exitCode === null,
       });
     } finally {
@@ -91,6 +96,19 @@ test.describe("the window", () => {
     await moment();
     picture("history");
     expect(app.isRunning()).toBe(true);
+  });
+});
+
+test.describe("the window after a restart", () => {
+  const left = { x: 120, y: 90, width: 520, height: 460, maximized: false };
+  test.use({ settings: { mode: "window", startMinimized: false }, left });
+
+  test("is where it was left", async ({ app }) => {
+    await expect.poll(() => app.shown(WINDOW), { timeout: 20_000 }).toBeTruthy();
+    const { x, y, width, height } = app.shown(WINDOW);
+    expect({ x, y, width, height, maximized: false }).toEqual(left);
+    await new Promise((later) => setTimeout(later, 1000)); // longer than it waits to save
+    expect(app.place()).toEqual(left);
   });
 });
 

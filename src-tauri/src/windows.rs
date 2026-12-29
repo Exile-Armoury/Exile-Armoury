@@ -7,7 +7,7 @@ use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, POINT, RECT};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
@@ -23,8 +23,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
     GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, PeekMessageW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_TOPMOST,
-    MSG, PM_REMOVE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, SW_SHOWNA, SW_SHOWNOACTIVATE,
-    SW_SHOWNORMAL, WM_HOTKEY, WS_EX_NOACTIVATE,
+    MSG, PM_REMOVE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE, SW_SHOWMAXIMIZED, SW_SHOWNA,
+    SW_SHOWNOACTIVATE, SW_SHOWNORMAL, WM_HOTKEY, WS_EX_NOACTIVATE,
 };
 
 const CURSOR_GAP: f64 = 24.0;
@@ -51,6 +51,13 @@ pub fn show_quietly(window: &WebviewWindow) {
                 },
             );
         }
+    }
+}
+
+/// Also shows it. Tauri's maximize() would hide it again, because it thinks ours are hidden.
+pub fn maximize(window: &WebviewWindow) {
+    if let Some(hwnd) = handle(window) {
+        unsafe { ShowWindow(hwnd, SW_SHOWMAXIMIZED) };
     }
 }
 
@@ -364,16 +371,4 @@ pub fn show_menu(app: &AppHandle, at: (i32, i32), width: f64, height: f64, edge:
     let y = y.min(bottom - menu_h).max(top) - edge;
     unsafe { SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_SHOWWINDOW) };
     activate(hwnd as isize);
-}
-
-/// Starts the main window on a second monitor when there is one.
-pub fn move_to_second_monitor(window: &WebviewWindow) {
-    let (Ok(monitors), Ok(Some(primary))) = (window.available_monitors(), window.primary_monitor())
-    else {
-        return;
-    };
-    if let Some(second) = monitors.iter().find(|m| m.position() != primary.position()) {
-        let origin = second.work_area().position;
-        let _ = window.set_position(PhysicalPosition::new(origin.x + 40, origin.y + 40));
-    }
 }

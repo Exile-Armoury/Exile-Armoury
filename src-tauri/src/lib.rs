@@ -9,6 +9,7 @@ mod macos;
 mod menubar;
 mod ninja;
 mod pictures;
+mod placement;
 mod prices;
 mod settings;
 #[cfg(windows)]
@@ -259,6 +260,7 @@ fn hide_popup(app: &AppHandle) {
 
 fn open_main(app: &AppHandle) {
     if let Some(main) = app.get_webview_window("main") {
+        placement::maximize_again(&main);
         system::open(&main);
     }
 }
@@ -293,7 +295,6 @@ fn check(state: &App, text: &str) -> Option<Report> {
     let folder = character_folder(state).unwrap_or_default();
     let mut report = data::check_item(&folder, state.build().as_ref(), text)?;
     if let Some(search) = &mut report.search {
-        search.accept(&settings.lowest_roll);
         search.listings = settings.listings;
     }
     Some(report)
@@ -691,7 +692,10 @@ fn choose_in_menu(app: AppHandle, choice: String) {
             // The window checks and shows the answer.
             let _ = app.emit_to("main", "check-updates", ());
         }
-        "exit" => app.exit(0),
+        "exit" => {
+            placement::save(&app);
+            app.exit(0);
+        }
         _ => {}
     }
     close_menu(app);
@@ -830,7 +834,8 @@ pub fn run() {
             let popup = app.get_webview_window("popup").expect("popup window");
             popup.set_ignore_cursor_events(true)?; // until place_popup says otherwise
             let main = app.get_webview_window("main").expect("main window");
-            system::move_to_second_monitor(&main);
+            let settings = &handle.state::<App>().settings_file;
+            placement::keep(&main, settings.with_file_name("window.json"));
             if !starts_minimized(&handle) {
                 open_main(&handle);
             }
@@ -844,6 +849,11 @@ pub fn run() {
             // Closing the main window keeps the app in the tray.
             if window.label() == "menu" && matches!(event, WindowEvent::Focused(false)) {
                 close_menu(window.app_handle().clone());
+            }
+            if window.label() == "main"
+                && matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_))
+            {
+                placement::changed(window.app_handle());
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();

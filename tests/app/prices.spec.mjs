@@ -1,7 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { copy, expect, test } from "./app.mjs";
-import { boots, currency, fracturedBoots, hybrid, normalBelt, ring, towerShield, twoLines, unique } from "./items.mjs";
+import {
+  boots,
+  currency,
+  fracturedBoots,
+  hybrid,
+  normalBelt,
+  ring,
+  rolledUnique,
+  towerShield,
+  twoLines,
+  unique,
+} from "./items.mjs";
 
 test.use({ settings: { league: "Test League", account: "Me#1234" } });
 
@@ -116,7 +127,16 @@ test("the rows are in the same order as the item's", async ({ app: { overlay } }
   await expect(overlay.locator(".prices .head img")).toHaveCount(1);
   await expect(overlay.locator(".report .picture")).toHaveCount(0);
   await expect(kinds(".report")).toHaveText(["Item", "Defences", "Implicit", "Prefix", "Suffix"]);
-  await expect(kinds(".filters")).toHaveText(["Item", "Defences", "Prefix", "Suffix", "Total", "Needed", "Listings"]);
+  await expect(kinds(".filters")).toHaveText([
+    "Item",
+    "Defences",
+    "Prefix",
+    "Suffix",
+    "Total",
+    "Values",
+    "Needed",
+    "Listings",
+  ]);
 });
 
 test("both panels have the same columns", async ({ app: { overlay } }) => {
@@ -188,6 +208,223 @@ test("the quality changes the armour that is searched for", async ({ app: { over
   const { type_filters: type_, equipment_filters: equipment } = sites.queries[1].filters;
   expect(type_.filters.quality).toEqual({ min: 28 });
   expect(equipment.filters).toEqual({ ev: { min: 100 } });
+});
+
+test("a unique's modifiers are searched by their exact rolls, once selected", async ({ app: { overlay }, sites }) => {
+  await searchFor(overlay, rolledUnique);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  const strength = overlay.getByLabel("+44 to Strength", { exact: true });
+  await expect(strength).not.toBeChecked();
+  await expect(overlay.getByRole("button", { name: "Item Level", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await strength.check();
+  await expect(overlay.getByLabel("Maximum: +44 to Strength")).toHaveValue("");
+  await overlay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect.poll(() => sites.queries.length).toBe(2);
+  const [before, after] = sites.queries;
+  expect(before.name).toBe("Meginord's Girdle");
+  expect(before.stats[0].filters).toEqual([]);
+  expect(before.filters.type_filters?.filters.ilvl).toBeUndefined();
+  expect(after.stats[0].filters).toEqual([{ id: "explicit.stat_4080418644", value: { min: 44 } }]);
+});
+
+test("Exact Roll selects all of a unique's modifiers, and a second click undoes it", async ({
+  app: { overlay },
+  sites,
+}) => {
+  await searchFor(overlay, rolledUnique);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  const values = overlay.getByRole("group", { name: "Values" }).getByRole("button");
+  await expect(values).toHaveText(["Exact Roll"]);
+  await expect(values).toHaveAttribute("aria-pressed", "false");
+  const checked = overlay.locator(".filters input[type=checkbox]:checked");
+  const strength = overlay.getByLabel("+44 to Strength", { exact: true });
+  await strength.check();
+  await values.click();
+  await expect(checked).toHaveCount(3);
+  await expect(values).toHaveAttribute("aria-pressed", "true");
+  await expect(values).toBeFocused(); // the keyboard stays there
+  await overlay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect.poll(() => sites.queries.length).toBe(2);
+  const [{ filters, type }] = sites.queries[1].stats;
+  expect(type).toBe("and");
+  expect(filters.map(({ value }) => value.min)).toEqual([36, 44, 100]);
+  expect(sites.queries[1].filters.type_filters?.filters.ilvl).toBeUndefined();
+
+  // Without one of them, it can select them all again.
+  await strength.uncheck();
+  await expect(values).toHaveAttribute("aria-pressed", "false");
+  await strength.check();
+  await expect(values).toHaveAttribute("aria-pressed", "true");
+  await values.click();
+  await expect(checked).toHaveCount(1);
+  await expect(strength).toBeChecked();
+});
+
+test("a normal item's implicit modifiers start with their exact rolls", async ({ app: { overlay }, sites }) => {
+  await searchFor(overlay, normalBelt);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  const values = overlay.getByRole("group", { name: "Values" }).getByRole("button");
+  const stun = overlay.getByRole("checkbox", { name: "Stun Threshold" });
+  await expect(values).toHaveText(["Exact Roll"]);
+  await expect(values).toHaveAttribute("aria-pressed", "true");
+  await stun.uncheck();
+  await expect(values).toHaveAttribute("aria-pressed", "false");
+  await values.click();
+  await expect(stun).toBeChecked();
+  expect(sites.queries[0].stats[0].filters).toEqual([{ id: "implicit.stat_680068163", value: { min: 25 } }]);
+});
+
+test.describe("the Values row", () => {
+  /** The parts of the row, and the boxes of three modifiers. */
+  const parts = (overlay) => {
+    const row = overlay.getByRole("group", { name: "Values" });
+    const button = (name) => row.getByRole("button", { name });
+    const min = (name) => overlay.getByLabel(`Minimum: ${name}`);
+    return {
+      exact: button("Exact Roll"),
+      tier: button("Same Tier"),
+      any: button("Any Roll"),
+      mana: min("+21 to maximum Mana"),
+      fire: min("+32% Elemental Resistance"),
+      stun: min("+114 to Stun Threshold"),
+      min,
+    };
+  };
+  const type = async (box, text) => {
+    await box.click();
+    await box.fill(text);
+    await box.blur();
+  };
+
+  test("changes every minimum, and what is searched for", async ({ app: { overlay }, sites }) => {
+    await searchFor(overlay, fracturedBoots);
+    await expect(overlay.locator(".estimate")).toBeVisible();
+    const { exact, tier, any, mana, fire, stun, min } = parts(overlay);
+    const all = async (...values) => {
+      for (const [i, box] of [mana, fire, stun].entries()) await expect(box).toHaveValue(values[i]);
+    };
+    await expect(tier).toHaveAttribute("aria-pressed", "true");
+    await all("15", "31", "98");
+    const stunBox = overlay.getByRole("checkbox", { name: "Stun Threshold" });
+    await expect(stunBox).not.toBeChecked();
+    await exact.click();
+    await expect(stunBox).toBeChecked();
+    await expect(overlay.getByText("4 of 4")).toBeVisible();
+    // A second click goes back to what was chosen before.
+    await exact.click();
+    await expect(tier).toHaveAttribute("aria-pressed", "true");
+    await expect(stunBox).not.toBeChecked();
+    await expect(overlay.getByText("3 of 3")).toBeVisible();
+    await all("15", "31", "98");
+    await exact.click();
+    await expect(exact).toHaveAttribute("aria-pressed", "true");
+    await expect(tier).toHaveAttribute("aria-pressed", "false");
+    await all("21", "32", "114");
+    await expect(min("Item Level")).toHaveValue("83"); // not a roll
+    await expect(exact).toBeFocused(); // the keyboard stays in the row
+    await overlay.getByRole("button", { name: "Search", exact: true }).click();
+    await expect.poll(() => sites.queries.length).toBe(2);
+    const mins = sites.queries.map(({ stats }) => {
+      const found = stats.flatMap(({ filters }) => filters).find(({ id }) => id === "fractured.stat_2250533757");
+      return found.value.min;
+    });
+    expect(mins).toEqual([30, 30]);
+    await any.click();
+    await all("", "", "");
+    await tier.click();
+    await all("15", "31", "98");
+    await expect(stunBox).toBeChecked(); // Same Tier only changes the numbers
+
+    // The next item starts with Same Tier again.
+    copy(ring);
+    await expect(overlay.locator(".report")).toContainText("Test Loop");
+    await expect(tier).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("Any Roll finds the same base with the same modifiers", async ({ app: { overlay }, sites }) => {
+    await searchFor(overlay, ring);
+    await expect(overlay.locator(".estimate")).toBeVisible();
+    const { tier, any } = parts(overlay);
+    const [base, level] = ["Base: Sapphire Ring", "Item Level"].map((name) =>
+      overlay.getByRole("button", { name, exact: true }),
+    );
+    await any.click();
+    await expect(any).toHaveAttribute("aria-pressed", "true");
+    await expect(base).toHaveAttribute("aria-pressed", "true");
+    await expect(level).toHaveAttribute("aria-pressed", "false");
+    await overlay.getByRole("button", { name: "Search", exact: true }).click();
+    await expect.poll(() => sites.queries.length).toBe(2);
+    const { type, filters, stats } = sites.queries[1];
+    expect(type).toBe("Sapphire Ring");
+    expect(filters.type_filters.filters.ilvl).toBeUndefined();
+    // Its own resistances, not any that add up. None has a minimum.
+    const wanted = stats.flatMap((group) => group.filters);
+    expect(wanted).toHaveLength(3);
+    expect(wanted.every(({ id, value }) => !id.startsWith("pseudo.") && !value)).toBe(true);
+    await expect(overlay.locator(".prices")).toContainText("10 found in Test League");
+
+    // Without its base it isn't the same any more. A second click goes back to how it started.
+    await base.click();
+    await expect(any).toHaveAttribute("aria-pressed", "false");
+    await base.click();
+    await any.click();
+    await expect(tier).toHaveAttribute("aria-pressed", "true");
+    await expect(base).toHaveAttribute("aria-pressed", "false");
+    await expect(level).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("never changes a typed number, even one it would have used", async ({ app: { overlay } }) => {
+    await searchFor(overlay, fracturedBoots);
+    await expect(overlay.locator(".estimate")).toBeVisible();
+    const { exact, tier, any, mana, fire, stun } = parts(overlay);
+    await type(mana, "17");
+    await type(stun, "114"); // the exact roll
+    await type(fire, "");
+    for (const button of [exact, any, tier]) {
+      await button.click();
+      await expect(mana).toHaveValue("17");
+      await expect(stun).toHaveValue("114");
+      await expect(fire).toHaveValue("");
+    }
+  });
+
+  test("keeps a minimum below a typed maximum, and still changes it after", async ({ app: { overlay } }) => {
+    await searchFor(overlay, fracturedBoots);
+    await expect(overlay.locator(".estimate")).toBeVisible();
+    const { exact, tier, any, mana } = parts(overlay);
+    await overlay.getByRole("checkbox", { name: "maximum Mana" }).check();
+    await type(overlay.getByLabel("Maximum: +21 to maximum Mana"), "19");
+    await exact.click();
+    await expect(mana).toHaveValue("15");
+    await any.click();
+    await expect(mana).toHaveValue("");
+    await tier.click();
+    await expect(mana).toHaveValue("15");
+  });
+
+  test("works with another quality", async ({ app: { overlay } }) => {
+    // 180 with 20% quality is 150 without.
+    await searchFor(overlay, boots.replace("\n--------\nCorrupted", ""));
+    await expect(overlay.locator(".estimate")).toBeVisible();
+    const { exact, tier, any, min } = parts(overlay);
+    const armour = min("Armour");
+    await exact.click();
+    await expect(armour).toHaveValue("180");
+    await type(min("Quality"), "0");
+    await expect(armour).toHaveValue("150");
+    // Any Roll turns Quality off, so the armour is for the usual 20% again. A second click brings it back.
+    await any.click();
+    await expect(armour).toHaveValue("162");
+    await any.click();
+    await expect(armour).toHaveValue("150");
+    await expect(min("Quality")).toHaveValue("0");
+    await tier.click();
+    await type(min("Quality"), "20");
+    await expect(armour).toHaveValue("162");
+  });
 });
 
 test("modifiers with the same text are one row", async ({ app: { overlay }, sites }) => {
