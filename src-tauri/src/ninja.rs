@@ -94,7 +94,7 @@ fn read(text: &str) -> Vec<Entry> {
 }
 
 /// "# League: X. Updated: 2026-12-25 15:58 UTC. …" gives "2026-12-25T15:58Z".
-fn updated(text: &str) -> Option<String> {
+pub fn updated(text: &str) -> Option<String> {
     let (time, _) = text
         .lines()
         .next()?

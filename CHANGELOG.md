@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Two computers that share a synced data folder no longer keep making conflict copies of the price files.
+
 ## 0.8.0
 
 - Added a version for Macs with Apple silicon and macOS 26 or later.
