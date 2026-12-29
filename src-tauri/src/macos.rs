@@ -7,12 +7,12 @@
 //! passes them back here.
 
 use objc2::rc::Retained;
-use objc2::{define_class, msg_send, MainThreadMarker, MainThreadOnly};
+use objc2::{define_class, msg_send, AnyThread, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent, NSPanel,
-    NSPasteboard, NSPopUpMenuWindowLevel, NSResponder, NSRunningApplication, NSScreen, NSView,
-    NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
-    NSWorkspace,
+    NSPasteboard, NSPopUpMenuWindowLevel, NSResponder, NSRunningApplication, NSScreen,
+    NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindow, NSWindowAnimationBehavior,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use std::cell::OnceCell;
@@ -85,8 +85,21 @@ define_class!(
         fn can_become_key(&self) -> bool {
             MAY_TYPE.load(SeqCst)
         }
+
+        /// Safari's engine ignores the pointer in a page whose window hasn't the keyboard, so this
+        /// always says it has. Ask `has_keyboard` instead.
+        #[unsafe(method(isKeyWindow))]
+        fn is_key(&self) -> bool {
+            true
+        }
     }
 );
+
+impl Overlay {
+    fn has_keyboard(&self) -> bool {
+        unsafe { msg_send![super(self), isKeyWindow] }
+    }
+}
 
 thread_local! {
     static OVERLAY: OnceCell<Retained<Overlay>> = const { OnceCell::new() };
@@ -127,8 +140,37 @@ fn overlay(window: &WebviewWindow, main: MainThreadMarker) -> Option<Retained<Ov
     panel.setHasShadow(false);
     old.setContentView(Some(&NSView::new(main))); // Tauri expects its window to have one
     panel.setContentView(Some(&page));
+    follow_pointer(&page);
     OVERLAY.with(|made| made.set(panel.clone()).ok());
     Some(panel)
+}
+
+/// Safari's engine only asks to hear about the pointer while its window has the keyboard. This asks
+/// for the same thing, for all the time.
+fn follow_pointer(view: &NSView) {
+    let moves = NSTrackingAreaOptions::MouseMoved;
+    for area in view.trackingAreas() {
+        if !area.options().contains(moves) {
+            continue;
+        }
+        let options = moves
+            | NSTrackingAreaOptions::MouseEnteredAndExited
+            | NSTrackingAreaOptions::ActiveAlways
+            | NSTrackingAreaOptions::InVisibleRect;
+        let always = unsafe {
+            NSTrackingArea::initWithRect_options_owner_userInfo(
+                NSTrackingArea::alloc(),
+                view.bounds(),
+                options,
+                area.owner().as_deref(),
+                None,
+            )
+        };
+        view.addTrackingArea(&always);
+    }
+    for inner in view.subviews() {
+        follow_pointer(&inner);
+    }
 }
 
 /// `None` away from the main thread too.
@@ -168,7 +210,12 @@ pub fn hide(window: &WebviewWindow) {
 
 /// Whether it has the keyboard. The overlay can while the game is still the active app.
 pub fn is_active(window: &WebviewWindow) -> bool {
-    with_window(window, |window, _| window.isKeyWindow()).unwrap_or_default()
+    let is_overlay = window.label() == "popup";
+    with_window(window, move |window, _| match made_overlay() {
+        Some(overlay) if is_overlay => overlay.has_keyboard(),
+        _ => window.isKeyWindow(),
+    })
+    .unwrap_or_default()
 }
 
 /// The active app. On a Mac, the keyboard goes back to an app rather than to one of its windows.
@@ -190,7 +237,7 @@ pub fn activate(app: isize) {
     let Some(handle) = APP.get() else { return };
     on_main(handle, move |_| {
         MAY_TYPE.store(false, SeqCst);
-        if let Some(overlay) = made_overlay().filter(|o| o.isKeyWindow()) {
+        if let Some(overlay) = made_overlay().filter(|o| o.has_keyboard()) {
             // A window only gives up the keyboard by closing. The active app's own then gets it.
             overlay.orderOut(None);
             overlay.orderFrontRegardless();

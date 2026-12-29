@@ -13,7 +13,7 @@ import { startSites } from "./sites.mjs";
 const program = join(process.env.CARGO_TARGET_DIR ?? "src-tauri/target", "debug", "exile-armoury");
 /** The levels macOS gives an ordinary window and the overlay. */
 const [WINDOW, OVERLAY] = [0, 101];
-const [W, ESC] = [13, 53];
+const [W, ENTER, ESC] = [13, 36, 53];
 
 const copy = (text) => execFileSync("pbcopy", { input: text.replaceAll("\n", "\r\n") });
 /** To look at when a test fails, or the interface changes. */
@@ -126,6 +126,35 @@ test.describe("the overlay", () => {
     await expect.poll(() => game).toEqual([`key ${W}`, `key ${ESC}`]);
   });
 
+  test("takes the keyboard only to type", async ({ app, desktop, game }) => {
+    test.setTimeout(90_000);
+    desktop.run("move", 300, 300);
+    copy(ring);
+    await expect.poll(() => app.shown(OVERLAY)).toBeTruthy();
+    await moment();
+    const { x, y, width, height } = app.shown(OVERLAY);
+    /** Whether a key reaches the game. */
+    const plays = async () => {
+      game.length = 0;
+      desktop.run("press", W);
+      await moment();
+      return game.includes(`key ${W}`);
+    };
+    // Clicks down the column of minimums, until one is on a box.
+    let typing = false;
+    for (let down = 100; down < height - 60 && !typing; down += 14) {
+      desktop.run("click", x + width - 141, y + down);
+      typing = !(await plays());
+    }
+    picture("typing");
+    expect(typing).toBe(true);
+    expect(app.shown(OVERLAY)).toBeTruthy();
+    desktop.run("press", ENTER);
+    await moment();
+    expect(await plays()).toBe(true);
+    expect(game).not.toContain("inactive");
+  });
+
   test("closes on a click somewhere else", async ({ app, desktop, game }) => {
     desktop.run("move", 300, 300);
     copy(ring);
@@ -133,6 +162,29 @@ test.describe("the overlay", () => {
     await moment();
     desktop.run("click", 20, 300);
     await expect.poll(() => app.shown(OVERLAY)).toBeFalsy();
+    expect(game).toEqual([]);
+  });
+});
+
+test.describe("the overlay without prices", () => {
+  test.use({ settings: { mode: "popup", startMinimized: true } });
+
+  test("explains the keyword under the pointer while the game has the keyboard", async ({ app, desktop, game }) => {
+    test.setTimeout(60_000);
+    desktop.run("move", 300, 300);
+    // This keyword's explanation is much taller than the overlay, which has to grow for it.
+    copy(ring.replace("+92 to maximum Life\n+32% to Fire Resistance", "15% increased Stun Buildup"));
+    await expect.poll(() => app.shown(OVERLAY)).toBeTruthy();
+    await moment();
+    const { x, y, height } = app.shown(OVERLAY);
+    let grew = false;
+    for (let down = 60; down < height && !grew; down += 10) {
+      desktop.run("move", x + 240, y + down);
+      await moment();
+      grew = app.shown(OVERLAY).height > height + 100;
+    }
+    picture("keyword");
+    expect(grew).toBe(true);
     expect(game).toEqual([]);
   });
 });
