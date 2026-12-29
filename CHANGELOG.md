@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Price checks for uniques start with nothing selected, and use the item's exact roll for each modifier you select.
+- Values, a new row in price checks for magic and rare items, sets how close modifiers must be to the item's own. It replaces the Lowest Roll setting.
+
 ## 0.7.1
 
 - Search and Open in Browser have swapped places in price checks.

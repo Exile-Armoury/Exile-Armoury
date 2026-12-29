@@ -27,6 +27,8 @@ interface Filter {
   /** The lowest and highest to accept. Null accepts any. */
   min: number | null;
   max: number | null;
+  /** Every minimum it can start with. See `Values`. */
+  minimums: Partial<Record<Values, number>>;
   /** The lowest and highest roll of the modifier's tier, if that is known. */
   tier: [number, number] | null;
   /** The tier of each modifier it adds up, if known. 1 is the best. */
@@ -46,6 +48,9 @@ interface Filter {
   /** Whether it has to be fractured, which is always needed. Null if the site can't search for that. */
   fractured: boolean | null;
 }
+/** How close to the item's own rolls to search: the same, the same tier, or how many percent lower. */
+type Values = "exact" | "tier" | Percentage;
+type Percentage = (typeof PERCENTAGES)[number];
 /** How sellers trade. */
 export type Listings = "instant" | "inPerson" | "both";
 export interface Search {
@@ -135,6 +140,7 @@ const SHOWN = 10;
 const MOST_MODIFIERS = 12;
 /** About how long a browser takes to open. */
 const OPENING = 2000;
+const PERCENTAGES = ["5", "10", "20"] as const;
 const LISTINGS: [Listings, string][] = [
   ["instant", "Instant Buyout"],
   ["inPerson", "In Person"],
@@ -565,7 +571,9 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   const search = structuredClone(report.search!);
   const { filters } = search;
   const unique = report.rarity === "unique";
-  const usual = report.search!;
+  let values: Values = unique ? "exact" : "tier";
+  /** The one the Values row shows, whether it is chosen or not. */
+  let percentage: Percentage = "10";
   const quality = filters.find((filter) => filter.option && filter.text === "Quality");
   /** The quality the armour and so on in the boxes are for. */
   let shownQuality = quality?.value ?? 0;
@@ -649,24 +657,33 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     }),
   );
 
-  /** Works out the armour and so on again, except for a minimum the player typed. While Quality is
-   * off, they are for the usual one. */
-  function changeQuality() {
-    const before = shownQuality;
-    shownQuality = (quality?.on ? quality.min : null) ?? quality?.value ?? 0;
-    const at = (i: number, percent: number) => {
-      const { value, min, plain } = usual.filters[i];
-      if (!plain || min === null || percent === quality?.value) return min;
-      const total = plain[0] * (1 + percent / 100) + plain[1];
-      return Math.floor((min * total) / value! + 1e-6);
-    };
+  /** The minimum for the values and quality chosen. Undefined for what isn't a roll. */
+  function minimum({ minimums, plain, value }: Filter) {
+    const min = minimums[values];
+    if (!plain || min === undefined || shownQuality === quality?.value) return min;
+    const total = plain[0] * (1 + shownQuality / 100) + plain[1];
+    return Math.floor((min * total) / value! + 1e-6);
+  }
+
+  /** Works out every minimum again after a change, except those the player typed. */
+  function refill(change: () => void) {
+    const before = filters.map(minimum);
+    change();
     for (const [i, filter] of filters.entries()) {
-      if (!filter.total || filter.min !== at(i, before)) continue;
-      filter.min = at(i, shownQuality);
-      const box = list.querySelector<HTMLInputElement>(`[data-filter="${i}"]`);
-      if (box) box.value = filter.min === null ? "" : String(filter.min);
+      const min = minimum(filter);
+      if (min === undefined || filter.min !== before[i]) continue;
+      if (filter.max !== null && filter.max < min) continue; // a maximum was typed
+      filter.min = min;
+      const box = list.querySelector<HTMLInputElement>(`[data-filter="${i}"][data-end="min"]`);
+      if (box) box.value = String(min);
     }
   }
+
+  /** While Quality is off, the armour and so on are for the usual one. */
+  const changeQuality = () =>
+    refill(() => {
+      shownQuality = (quality?.on ? quality.min : null) ?? quality?.value ?? 0;
+    });
 
   /** The boxes to type in, each in its own column. One that is off still shows its minimum. */
   const limits = (filter: Filter) => {
@@ -735,6 +752,56 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return node;
   }
 
+  /** How close to the item's own rolls to search, for every modifier at once. */
+  function valuesRow() {
+    const row = el("div", "options");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Values");
+    const choose = (to: Values) => {
+      refill(() => {
+        values = to;
+      });
+      show();
+      showChanged();
+    };
+    const button = (text: string, click: () => void) => {
+      const node = el("button", "", text) as HTMLButtonElement;
+      node.type = "button";
+      node.addEventListener("click", click);
+      return node;
+    };
+    const exact = button("Exact Roll", () => choose("exact"));
+    const tier = button("Same Tier", () => choose("tier"));
+    const lower = button("", () => choose(percentage));
+    const step = (text: string, title: string, by: number) => {
+      const node = button(text, () => {
+        percentage = PERCENTAGES[PERCENTAGES.indexOf(percentage) + by];
+        choose(percentage);
+        if (node.disabled) lower.focus(); // a disabled button would lose the keyboard
+      });
+      node.title = title;
+      node.setAttribute("aria-label", `${title}: percentage lower`);
+      return node;
+    };
+    const less = step("−", "Less", -1);
+    const more = step("+", "More", 1);
+    const group = el("div");
+    group.append(less, lower, more);
+    row.append(exact, tier, group);
+    function show() {
+      const isLower = values === percentage;
+      exact.ariaPressed = String(values === "exact");
+      tier.ariaPressed = String(values === "tier");
+      lower.ariaPressed = String(isLower);
+      lower.textContent = `${percentage}% Lower`;
+      group.className = isLower ? "percentage on" : "percentage";
+      less.disabled = percentage === PERCENTAGES[0];
+      more.disabled = percentage === PERCENTAGES[PERCENTAGES.length - 1];
+    }
+    show();
+    return row;
+  }
+
   /** Which listings to look at, for this search only. A click changes to the next. */
   function listingsButton() {
     const button = el("button", "on") as HTMLButtonElement;
@@ -793,6 +860,10 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
       if (!filter.sum) list.append(kindCell(filter.kind, last?.kind));
       else list.append(last?.sum ? el("div", "kind") : el("div", "kind first", "Total"));
       list.append(...row(filter));
+    }
+    const hasRolls = filters.some((filter) => minimum(filter) !== undefined);
+    if (hasRolls && (report.rarity === "magic" || report.rarity === "rare")) {
+      list.append(el("div", "kind first", "Values"), valuesRow());
     }
     if (!unique && counted() > 1) {
       const needed = stepper(

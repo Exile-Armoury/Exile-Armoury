@@ -6,7 +6,7 @@ use base64::{engine::general_purpose::URL_SAFE, Engine};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
 const SITE: &str = "https://www.pathofexile.com/trade2/search/poe2";
@@ -156,6 +156,26 @@ fn rolled(text: &str, site: &str) -> Option<Option<f64>> {
 /// How many percent lower than its own roll to accept, where a tier isn't known.
 const CLOSE: u32 = 10;
 
+/// Every minimum a filter can start with, by the names `src/prices.ts` uses: its own roll, the
+/// lowest of the same tier, or a percentage lower than its roll. Implicits have no tiers, so theirs
+/// is their own roll.
+fn minimums(filter: &Filter) -> BTreeMap<&'static str, f64> {
+    let Some(value) = filter.value.filter(|_| !filter.option) else {
+        return BTreeMap::new();
+    };
+    let tier = match filter.tier {
+        _ if filter.kind == Kind::Implicit => value,
+        Some((lowest, _)) => lowest,
+        None => lower(value, CLOSE),
+    };
+    let percentages = [("5", 5), ("10", 10), ("20", 20)];
+    let lower = percentages.map(|(name, percent)| (name, lower(value, percent)));
+    [("exact", value), ("tier", tier)]
+        .into_iter()
+        .chain(lower)
+        .collect()
+}
+
 /// `value` less a percentage of it, without more decimals than it had.
 fn lower(value: f64, percent: u32) -> f64 {
     let decimals = if value.fract() == 0.0 { 1.0 } else { 10.0 };
@@ -285,6 +305,8 @@ pub struct Filter {
     /// The lowest and highest to accept. `None` accepts any.
     pub min: Option<f64>,
     pub max: Option<f64>,
+    /// See `minimums`. Empty for what is about the item itself.
+    pub minimums: BTreeMap<&'static str, f64>,
     /// The lowest and highest roll of the modifier's tier, if that is known.
     pub tier: Option<(f64, f64)>,
     /// The tier of each modifier in it, if known.
@@ -389,6 +411,7 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         value,
         min: value,
         max: None,
+        minimums: BTreeMap::new(),
         tier: None,
         levels: vec![],
         kind: Kind::Other,
@@ -606,8 +629,9 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
     let normal = item.rarity == Rarity::Normal;
     let mut found = vec![];
     if extras.level > 0.0 {
-        let level = Some(extras.level);
-        found.push(option("Item Level", level, true, Place::Type, "ilvl"));
+        // Uniques are the same at any level.
+        let (level, on) = (Some(extras.level), item.rarity != Rarity::Unique);
+        found.push(option("Item Level", level, on, Place::Type, "ilvl"));
     }
     if quality > 0.0 {
         let quality = Some(quality);
@@ -675,7 +699,7 @@ impl Search {
             return None;
         }
         if unique {
-            // It is priced by its name.
+            // Every one has the lowest rolls, so it is priced by its name until a roll is chosen.
             filters.iter_mut().for_each(|f| f.on = false);
         }
         let mut totals: Vec<_> = totals(item).collect();
@@ -704,7 +728,10 @@ impl Search {
         };
         filters.splice(0..0, totals);
         filters.extend(options(item, quality, base, category));
-        Some(Self {
+        for filter in &mut filters {
+            filter.minimums = minimums(filter);
+        }
+        let mut search = Self {
             filters,
             // Up to three are few enough to want them all.
             need: on - on / 4,
@@ -715,7 +742,9 @@ impl Search {
             category,
             unique,
             identified: unique && item.unidentified && name.is_some(),
-        })
+        };
+        search.accept(if unique { "exact" } else { "tier" });
+        Some(search)
     }
 
     /// For text copied from the game.
@@ -723,18 +752,10 @@ impl Search {
         Self::new(&parse_item(text)?)
     }
 
-    /// Sets every minimum by the player's setting: "tier" for the lowest roll of the same tier,
-    /// "any", or how many percent lower than the item's own roll. Leaves maximums open.
-    /// Implicits have no tiers, so "tier" is their own roll.
-    pub fn accept(&mut self, lowest: &str) {
-        for filter in self.filters.iter_mut().filter(|f| !f.option) {
-            let close = |percent| filter.value.map(|value| lower(value, percent));
-            filter.min = match (lowest, lowest.parse()) {
-                ("any", _) => None,
-                (_, Ok(percent)) => close(percent),
-                _ if filter.kind == Kind::Implicit => filter.value,
-                _ => filter.tier.map(|(min, _)| min).or(close(CLOSE)),
-            };
+    /// Sets every minimum to one of `minimums`.
+    fn accept(&mut self, values: &str) {
+        for filter in &mut self.filters {
+            filter.min = filter.minimums.get(values).copied().or(filter.min);
         }
     }
 
@@ -1189,6 +1210,21 @@ mod tests {
         assert_eq!(q["type"], "Fierce Greathelm");
         assert_eq!(q["stats"][0]["filters"], json!([]));
         assert!(q["filters"].get("equipment_filters").is_none());
+        assert!(q["filters"]["type_filters"]["filters"]
+            .get("ilvl")
+            .is_none());
+    }
+
+    #[test]
+    fn uniques_are_searched_by_their_exact_rolls() {
+        let mut belt = Search::of("Item Class: Belts\nRarity: Unique\nMeginord's Girdle\nRawhide Belt\n--------\nItem Level: 81\n--------\n{ Implicit Modifier — Life }\n36(30-40)% increased Life Recovery from Flasks\n--------\n{ Unique Modifier — Attribute }\n+44(40-50) to Strength\n{ Unique Modifier }\n100% increased Flask Charges gained").unwrap();
+        assert!(belt.filters.iter().all(|f| !f.on), "nothing is chosen yet");
+        let rolls: Vec<_> = belt.filters.iter().map(|f| f.min).collect();
+        assert_eq!(rolls, [Some(36.0), Some(44.0), Some(100.0), Some(81.0)]);
+        belt.filters[1].on = true;
+        belt.need = 1;
+        let strength = json!({ "id": "explicit.stat_4080418644", "value": { "min": 44.0 } });
+        assert_eq!(belt.query()["stats"][0]["filters"], json!([strength]));
     }
 
     #[test]
@@ -1298,9 +1334,13 @@ mod tests {
         let (low, high) = total.tier.unwrap();
         assert!(low > 22.0 && low < 55.0 && high >= 55.0, "{low}-{high}");
 
-        ring.accept("0");
-        assert_eq!(find(&ring, "Life").min, Some(80.0));
-        ring.accept("any");
+        ring.accept("exact");
+        assert_eq!(find(&ring, "Elemental Resistance").min, Some(55.0));
+        ring.accept("20");
+        assert_eq!(find(&ring, "Life").min, Some(64.0));
+        assert_eq!(find(&ring, "Item Level").min, Some(75.0), "not a roll");
+        // An empty box accepts any.
+        ring.filters.iter_mut().for_each(|f| f.min = None);
         let filters = &ring.query()["stats"][0]["filters"];
         let life = json!({ "id": "explicit.stat_3299347043" });
         assert!(filters.as_array().unwrap().contains(&life));
@@ -1519,7 +1559,7 @@ mod tests {
     #[test]
     fn any_armour_is_not_searched_for() {
         let mut helmet = Search::of("Item Class: Helmets\nRarity: Rare\nTest Crown\nFierce Greathelm\n--------\nArmour: 300\n--------\nItem Level: 81\n--------\n+100 to maximum Life").unwrap();
-        helmet.accept("any");
+        helmet.filters.iter_mut().for_each(|f| f.min = None); // any
         assert!(helmet.query()["filters"].get("equipment_filters").is_none());
     }
 

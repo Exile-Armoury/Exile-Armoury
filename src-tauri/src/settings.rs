@@ -74,9 +74,6 @@ pub struct Settings {
     pub league: String,
     /// The listings a price check starts with.
     pub listings: Listings,
-    /// The lowest rolls a price check starts with: "tier", "any" or a percentage. See
-    /// `Search::accept`.
-    pub lowest_roll: String,
     /// The player's account name on the trade site, to point out their own listings.
     pub account: String,
     /// Look for new versions automatically.
@@ -101,7 +98,6 @@ impl Default for Settings {
             theme: Theme::System,
             league: String::new(),
             listings: Listings::default(),
-            lowest_roll: "tier".into(),
             account: String::new(),
             check_updates: true,
             start_minimized: None,

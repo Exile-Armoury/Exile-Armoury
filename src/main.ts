@@ -29,7 +29,6 @@ interface Settings {
   league: string;
   listings: Listings;
   /** "tier", "any" or a percentage. */
-  lowestRoll: string;
   account: string;
   checkUpdates: boolean;
   /** The same as Start with Windows until the user changes it. */
@@ -69,7 +68,6 @@ const compare = $<HTMLInputElement>("#compare");
 const prices = $<HTMLInputElement>("#price-check");
 const league = $<HTMLSelectElement>("#league");
 const listings = $<HTMLSelectElement>("#listings");
-const lowestRoll = $<HTMLSelectElement>("#lowest-roll");
 const account = $<HTMLInputElement>("#account");
 const character = $<HTMLSelectElement>("#character");
 
@@ -236,12 +234,11 @@ async function refresh() {
   compare.checked = settings.compare;
   prices.checked = settings.priceCheck;
   $("#nothing-on").hidden = settings.compare || settings.priceCheck;
-  for (const control of [league, listings, lowestRoll, account]) control.disabled = !settings.priceCheck;
+  for (const control of [league, listings, account]) control.disabled = !settings.priceCheck;
   checkUpdates.checked = settings.checkUpdates;
   showLeague();
   if (!$("#settings").hidden) updatePriceTime();
   listings.value = settings.listings;
-  lowestRoll.value = settings.lowestRoll;
   account.value = settings.account;
   ({ version, update: available } = status);
   showUpdate();
@@ -277,7 +274,6 @@ prices.addEventListener("change", () =>
   }),
 );
 listings.addEventListener("change", () => attempt(() => save({ listings: listings.value as Listings })));
-lowestRoll.addEventListener("change", () => attempt(() => save({ lowestRoll: lowestRoll.value })));
 account.addEventListener("change", () => attempt(() => save({ account: account.value.trim() })));
 league.addEventListener("change", () => attempt(() => save({ league: league.value })));
 textSize.addEventListener("change", () => attempt(() => save({ textSize: textSize.value as Settings["textSize"] })));

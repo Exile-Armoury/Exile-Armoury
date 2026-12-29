@@ -278,7 +278,6 @@ fn check(state: &App, text: &str) -> Option<Report> {
     let folder = character_folder(state).unwrap_or_default();
     let mut report = data::check_item(&folder, state.build().as_ref(), text)?;
     if let Some(search) = &mut report.search {
-        search.accept(&settings.lowest_roll);
         search.listings = settings.listings;
     }
     Some(report)

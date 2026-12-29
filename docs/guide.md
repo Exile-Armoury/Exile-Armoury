@@ -59,12 +59,12 @@ The overlay gives the reason for **Risky** below the verdict, then lists what is
 
 Select a league in **Settings** → **Price Checks**. Copying an item then also shows a price check. Select **Search** to find similar items on the [trade site](https://www.pathofexile.com/trade2). Copying an item never searches by itself, because the trade site limits how often searches can be made.
 
-| Item                                         | Search                                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Unique                                       | Name, type and item level                                                                    |
-| Magic or rare                                | Item type, rarity, item level and commonly sought modifiers, each at the same tier or better |
-| Normal                                       | Item type, rarity, item level, sockets and implicit modifiers                                |
-| Currency, runes, essences, omens and similar | No search. Shows the current price from [poe.ninja](https://poe.ninja/poe2/economy)          |
+| Item                                         | Search                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Unique                                       | Name and type. Select the modifiers that matter to search for the item's exact rolls or better. |
+| Magic or rare                                | Item type, rarity, item level and commonly sought modifiers, each at the same tier or better    |
+| Normal                                       | Item type, rarity, item level, sockets and implicit modifiers                                   |
+| Currency, runes, essences, omens and similar | No search. Shows the current price from [poe.ninja](https://poe.ninja/poe2/economy)             |
 
 Unique items also show a poe.ninja price without a search. It does not account for rolls.
 
@@ -74,7 +74,7 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 
 ### Adjust a Search
 
-- **Item level, quality, sockets, armour, evasion, energy shield and DPS:** select the name to include or exclude it, or edit its number. Only item level and DPS start included.
+- **Item level, quality, sockets, armour, evasion, energy shield and DPS:** select the name to include or exclude it, or edit its number. Only item level and DPS start included, and neither does for uniques.
 - **Modifiers:** select one to include or exclude it. Those that are part of the armour, evasion, energy shield or DPS start excluded.
 - **Tier:** select a modifier's tier to only find items where that modifier is fractured. It turns gold, and is always needed. Modifiers that are fractured on the copied item start that way. Select it again to accept any. Combined modifiers cannot be fractured.
 - **Needed:** sets how many of the included modifiers an item must have. Shown when there are two or more.
@@ -84,7 +84,7 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 - **Instant Buyout:** select it to change between instant buyout, in-person and both, then select **Search**. This applies to the current search only. The default is in **Settings**.
 - **Corrupted, mirrored, sanctified and fractured items:** excluded, unless the copied item is one. Corrupted, mirrored and sanctified items are compared only with others of the same kind.
 - **Search:** highlighted when the search has changed since the results were found.
-- **Lowest Roll:** sets the default minimum values, in **Settings**.
+- **Values:** sets the minimum of every modifier on magic and rare items, except those you entered: the item's exact roll, the lowest of the same tier, or a percentage lower than its roll.
 
 Elemental resistances are combined into one total, and so are modifiers with the same text. These use the trade site's pseudo modifiers where it has one. It has none for armour or evasion.
 
