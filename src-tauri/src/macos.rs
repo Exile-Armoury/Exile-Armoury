@@ -22,15 +22,24 @@ use std::process::Command;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{mpsc, OnceLock};
+use std::thread;
+use std::time::Duration;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 const CURSOR_GAP: f64 = 24.0;
 /// The game's bundle identifier.
 const GAME: &str = "com.GGG.PathOfExile2";
+/// A program empties the clipboard before it puts something there, and macOS already counts that.
+pub const COPY_TIME: Duration = Duration::from_millis(50);
+/// How often to see whether a window has left full screen, and how many times at most.
+const LEAVE_POLL: Duration = Duration::from_millis(50);
+const LEAVE_CHECKS: usize = 100;
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 /// Whether the overlay may have the keyboard.
 static MAY_TYPE: AtomicBool = AtomicBool::new(false);
+/// Whether the main window is to be hidden once it has left full screen.
+static HIDE_LATER: AtomicBool = AtomicBool::new(false);
 
 /// Runs something on the main thread, and waits for it. `None` if the app is closing.
 fn on_main<T: Send + 'static>(
@@ -199,6 +208,7 @@ pub fn maximize(window: &WebviewWindow) {
 /// Shows a window in front of the others and gives it the keyboard. Only for when the player
 /// asks for it.
 pub fn open(window: &WebviewWindow) {
+    HIDE_LATER.store(false, SeqCst);
     with_window(window, |window, main| {
         if window.isMiniaturized() {
             window.deminiaturize(None);
@@ -213,8 +223,30 @@ fn come_forward(main: MainThreadMarker) {
     NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
 }
 
+/// A full screen window has a screen of its own, which would stay behind, black. So it leaves that first.
 pub fn hide(window: &WebviewWindow) {
-    with_window(window, |window, _| window.orderOut(None));
+    if !window.is_fullscreen().unwrap_or_default() {
+        with_window(window, |window, _| window.orderOut(None));
+        return;
+    }
+    if HIDE_LATER.swap(true, SeqCst) {
+        return; // it is already leaving
+    }
+    with_window(window, |window, _| window.toggleFullScreen(None));
+    let window = window.clone();
+    thread::spawn(move || {
+        for _ in 0..LEAVE_CHECKS {
+            thread::sleep(LEAVE_POLL);
+            if !HIDE_LATER.load(SeqCst) {
+                return; // opened again since
+            }
+            if !window.is_fullscreen().unwrap_or(true) {
+                with_window(&window, |window, _| window.orderOut(None));
+                break;
+            }
+        }
+        HIDE_LATER.store(false, SeqCst);
+    });
 }
 
 /// Whether it has the keyboard. The overlay can while the game is still the active app.
@@ -309,8 +341,12 @@ pub fn game_is_active() -> bool {
 }
 
 pub fn cursor() -> (i32, i32) {
-    let NSPoint { x, y } = NSEvent::mouseLocation();
-    (x.round() as i32, y.round() as i32)
+    whole(NSEvent::mouseLocation())
+}
+
+/// Never rounds to a point on the next screen.
+fn whole(NSPoint { x, y }: NSPoint) -> (i32, i32) {
+    (x.floor() as i32, y.ceil() as i32)
 }
 
 /// The few parts of macOS that the libraries here don't have.
@@ -475,10 +511,12 @@ impl Button {
     }
 }
 
+/// The pointer's height is that of the top of its pixel, so the top edge counts and the bottom one doesn't.
 fn contains(area: NSRect, point: NSPoint) -> bool {
     let (left, bottom) = (area.origin.x, area.origin.y);
     (left..left + area.size.width).contains(&point.x)
-        && (bottom..bottom + area.size.height).contains(&point.y)
+        && point.y > bottom
+        && point.y <= bottom + area.size.height
 }
 
 pub fn cursor_on(window: &WebviewWindow) -> bool {
@@ -536,6 +574,19 @@ mod tests {
 
     fn area(x: f64, y: f64, width: f64, height: f64) -> NSRect {
         NSRect::new(NSPoint::new(x, y), NSSize::new(width, height))
+    }
+
+    #[test]
+    fn a_pointer_at_an_edge_is_on_its_own_screen() {
+        let left = area(0.0, 0.0, 1728.0, 1117.0);
+        let right = area(1728.0, 0.0, 1920.0, 1080.0);
+        let above = area(0.0, 1117.0, 1728.0, 1000.0);
+        for (x, y) in [(1727.6, 500.4), (0.0, 1117.0), (1727.99, 0.3)] {
+            let (x, y) = whole(NSPoint::new(x, y));
+            let at = NSPoint::new(x.into(), y.into());
+            let on = [left, right, above].map(|screen| contains(screen, at));
+            assert_eq!(on, [true, false, false], "{at:?}");
+        }
     }
 
     #[test]

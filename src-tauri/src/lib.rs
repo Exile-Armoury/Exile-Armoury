@@ -358,10 +358,11 @@ fn watch_clipboard(app: AppHandle) {
         let mut last: Option<(String, Instant)> = None;
         loop {
             thread::sleep(POLL);
-            let now = system::clipboard_changes();
-            if now == seen {
+            if system::clipboard_changes() == seen {
                 continue;
             }
+            thread::sleep(system::COPY_TIME);
+            let now = system::clipboard_changes();
             if !can_read_items() {
                 seen = now;
                 continue;

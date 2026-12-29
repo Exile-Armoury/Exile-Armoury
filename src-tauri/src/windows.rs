@@ -28,6 +28,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 const CURSOR_GAP: f64 = 24.0;
+/// Another program keeps the clipboard to itself until its copy is complete.
+pub const COPY_TIME: Duration = Duration::ZERO;
 const CLOSE_HOTKEY: i32 = 1;
 /// How often `open` makes sure of the keyboard, and how long it waits before each time.
 const FOCUS_CHECKS: usize = 4;

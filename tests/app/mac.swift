@@ -46,10 +46,28 @@ case "game":
   NSApplication.shared.delegate = game
   NSApplication.shared.run()
 
+// A key, with any modifiers after it.
 case "press":
-  let key = CGKeyCode(numbers[0])
-  post(CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true))
-  post(CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false))
+  let names: [String: CGEventFlags] = ["command": .maskCommand, "control": .maskControl]
+  let flags = CGEventFlags(arguments.dropFirst(2).compactMap { names[$0] })
+  for down in [true, false] {
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(numbers[0]), keyDown: down)
+    event?.flags = flags
+    post(event)
+  }
+
+// Copies what it is given, but takes a moment to do it, as any program can.
+case "copy-slowly":
+  let text = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)!
+  NSPasteboard.general.clearContents()
+  usleep(UInt32(numbers[0]) * 1000)
+  NSPasteboard.general.setString(text, forType: .string)
+
+// Whether the desktop is on screen, which it isn't behind a full screen window.
+case "shows-desktop":
+  let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]
+  let level = Int(CGWindowLevelForKey(.desktopIconWindow))
+  print((all ?? []).contains { ($0[kCGWindowLayer as String] as? Int) == level })
 
 case "move", "click":
   let at = CGPoint(x: numbers[0], y: numbers[1])

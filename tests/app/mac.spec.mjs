@@ -13,7 +13,7 @@ import { startSites } from "./sites.mjs";
 const program = join(process.env.CARGO_TARGET_DIR ?? "src-tauri/target", "debug", "exile-armoury");
 /** The levels macOS gives an ordinary window and the overlay. */
 const [WINDOW, OVERLAY] = [0, 101];
-const [W, ENTER, ESC] = [13, 36, 53];
+const [F, W, ENTER, ESC] = [3, 13, 36, 53];
 
 const copy = (text) => execFileSync("pbcopy", { input: text.replaceAll("\n", "\r\n") });
 /** To look at when a test fails, or the interface changes. */
@@ -98,6 +98,32 @@ test.describe("the window", () => {
     await moment();
     picture("history");
     expect(app.isRunning()).toBe(true);
+  });
+
+  test("leaves nothing behind when it is closed in full screen", async ({ app, desktop }) => {
+    await expect.poll(() => app.shown(WINDOW), { timeout: 20_000 }).toBeTruthy();
+    await moment();
+    desktop.run("press", F, "command", "control");
+    await expect.poll(() => desktop.run("shows-desktop"), { timeout: 10_000 }).toBe("false");
+    await moment();
+    await moment(); // the screen is still moving
+    desktop.run("press", W, "command");
+    await expect.poll(() => app.shown(WINDOW), { timeout: 10_000 }).toBeFalsy();
+    picture("closed");
+    expect(desktop.run("shows-desktop")).toBe("true");
+    expect(app.isRunning()).toBe(true);
+  });
+});
+
+test.describe("the clipboard", () => {
+  test.use({ settings: { mode: "window", startMinimized: true, compare: false, priceCheck: false } });
+
+  test("is read once a slow copy is complete", async ({ app, desktop }) => {
+    for (const name of "ABCDEFGHIJKL") {
+      const input = ring.replace("Test Loop", `Slow Loop ${name}`).replaceAll("\n", "\r\n");
+      execFileSync(desktop.file, ["copy-slowly", "30"], { input });
+      await expect.poll(app.copied, { timeout: 2000 }).toContain(`Slow Loop ${name}`);
+    }
   });
 });
 
