@@ -196,6 +196,22 @@ Warden Bow
 --------
 Item Level: 80`;
 
+/** A unique with ranges, copied with modifier details on. */
+export const rolledUnique = `Item Class: Belts
+Rarity: Unique
+Meginord's Girdle
+Rawhide Belt
+--------
+Item Level: 81
+--------
+{ Implicit Modifier — Life }
+36(30-40)% increased Life Recovery from Flasks
+--------
+{ Unique Modifier — Attribute }
++44(40-50) to Strength
+{ Unique Modifier }
+100% increased Flask Charges gained`;
+
 /** The game doesn't say which unique it is. */
 export const unidentified = (base) => `Item Class: ${base.endsWith("Belt") ? "Belts" : "Rings"}
 Rarity: Unique

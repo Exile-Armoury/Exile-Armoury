@@ -74,9 +74,6 @@ pub struct Settings {
     pub league: String,
     /// The listings a price check starts with.
     pub listings: Listings,
-    /// The lowest rolls a price check starts with: "tier", "any" or a percentage. See
-    /// `Search::accept`.
-    pub lowest_roll: String,
     /// The player's account name on the trade site, to point out their own listings.
     pub account: String,
     /// Look for new versions automatically.
@@ -101,7 +98,6 @@ impl Default for Settings {
             theme: Theme::System,
             league: String::new(),
             listings: Listings::default(),
-            lowest_roll: "tier".into(),
             account: String::new(),
             check_updates: true,
             start_minimized: None,
@@ -119,18 +115,22 @@ impl Settings {
             .unwrap_or_default()
     }
 
-    /// Replaces the file in one step, so closing the app or losing power can't leave half of it.
     pub fn save(&self, file: &Path) -> Result<(), String> {
-        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        if let Some(dir) = file.parent() {
-            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        let new = file.with_extension("new");
-        File::create(&new)
-            .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
-            .and_then(|_| fs::rename(&new, file))
-            .map_err(|e| format!("Unable to save settings: {e}"))
+        write_json(file, self)
     }
+}
+
+/// Replaces the file in one step, so closing the app or losing power can't leave half of it.
+pub fn write_json(file: &Path, what: &impl Serialize) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(what).map_err(|e| e.to_string())?;
+    if let Some(dir) = file.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let new = file.with_extension("new");
+    File::create(&new)
+        .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
+        .and_then(|_| fs::rename(&new, file))
+        .map_err(|e| format!("Unable to save settings: {e}"))
 }
 
 #[cfg(test)]
