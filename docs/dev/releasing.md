@@ -11,10 +11,11 @@
 
 1. Run `npm run test:all`, then `npm run test:live` once.
 2. Set the same version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
-3. In `CHANGELOG.md`, rename `## Unreleased` to the version. The release fails without a part for it.
-4. Review `AGENTS.md` and `docs/dev/` for anything out of date.
-5. Commit, and open a pull request from `next-release` into `main`, which only accepts tested code. Once the maintainer agrees, merge it with a merge commit, and push a matching tag such as `v0.7.0`. A published release can't be changed: fixing one takes a new version.
-6. Compare the installer's size with the last release's. If it grew by more than 10%, find out why and tell the maintainer. In 0.6.2 it was 3.6 MB.
+3. Review the lines under `## Unreleased` together, not one by one. None may contradict or repeat another, the last releases or `docs/guide.md`, or describe something that was changed again or that players would not notice. Show the maintainer the old and new wording of any change.
+4. In `CHANGELOG.md`, rename `## Unreleased` to the version. The release fails without a part for it.
+5. Review `AGENTS.md` and `docs/dev/` for anything out of date.
+6. Commit, and open a pull request from `next-release` into `main`, which only accepts tested code. Once the maintainer agrees, merge it with a merge commit, and push a matching tag such as `v0.7.0`. A published release can't be changed: fixing one takes a new version.
+7. Compare the installer's size with the last release's. If it grew by more than 10%, find out why and tell the maintainer. In 0.6.2 it was 3.6 MB.
 
 GitHub then updates the trade site's lists, runs the tests, builds and signs the installer, and publishes `latest.json`, which installed copies read.
 
