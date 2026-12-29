@@ -18,7 +18,7 @@ test("where the window is left is saved", async ({ app: { menu, folder, pid } })
   const windows = desktop(pid);
   const [x, y] = windows.place(MAIN);
   expect(x).toBeGreaterThan(0); // in the middle of the main monitor
-  expect(y).toBeGreaterThan(0);
+  expect(y).toBeGreaterThanOrEqual(0); // at the top of a small one, such as GitHub's
   windows.move(MAIN, 40, 30, 640, 520);
   const place = windows.place(MAIN);
   expect(place[0]).toBeLessThan(60);
