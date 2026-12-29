@@ -9,9 +9,6 @@ on:
 permissions:
   contents: write
 
-env:
-  GH_TOKEN: ${{ github.token }}
-
 jobs:
   draft:
     runs-on: ubuntu-latest
@@ -30,6 +27,8 @@ jobs:
         run: npm run trade || echo "::warning::The trade site's lists were not updated. This release uses the ones in the repo."
       # If this job runs again, it uses the same draft.
       - name: Start a draft release with the lists
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft || true)
           if [ "$draft" = false ]; then echo "::error::$GITHUB_REF_NAME is already published"; exit 1; fi
@@ -50,6 +49,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Use the trade site's newest lists
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: gh release download "$GITHUB_REF_NAME" --pattern lists.tar.gz && tar -xzf lists.tar.gz
       # Nothing is released unless every offline test passes.
@@ -60,6 +61,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - name: Add it to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           cd src-tauri/target/release/bundle/nsis
@@ -78,6 +81,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Use the trade site's newest lists
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh release download "$GITHUB_REF_NAME" --pattern lists.tar.gz && tar -xzf lists.tar.gz
       # Nothing is released unless every offline test passes.
       - run: npm run check
@@ -90,6 +95,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       # Players download the .zip, and installed copies the .tar.gz.
       - name: Add it to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd src-tauri/target/release/bundle/macos
           codesign --verify --deep --strict "Exile Armoury.app" # macOS calls the app damaged without this
@@ -108,11 +115,15 @@ jobs:
           node-version-file: .node-version
       # Installed copies read latest.json to find updates.
       - name: Check the signatures, and write latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "$GITHUB_REF_NAME" --dir release
           node scripts/release.mjs latest "$GITHUB_REF_NAME" release
           gh release upload "$GITHUB_REF_NAME" release/latest.json --clobber
       - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           for file in lists.tar.gz Exile-Armoury-setup.exe.sig Exile-Armoury-mac.app.tar.gz.sig; do
             gh release delete-asset "$GITHUB_REF_NAME" "$file" --yes
