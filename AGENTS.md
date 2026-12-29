@@ -24,7 +24,7 @@ Most files start with a comment that says what they do. What that doesn't tell y
 
 - `src-tauri/core/` is pure Rust, with no UI, OS or file access. New item rules go there, with a test.
 - `src-tauri/core/data/` and `src/keywords.json` are made by `scripts/`. Never edit them by hand.
-- `src-tauri/src/windows.rs` and `src-tauri/src/titlebar.rs` are for Windows-only code.
+- `src-tauri/src/windows.rs` and `src-tauri/src/macos.rs` have the same functions, one file for each system. The rest of the app calls them `system`. `src-tauri/src/titlebar.rs` is only for Windows, `src-tauri/src/menubar.rs` is only for macOS, and `src-tauri/tauri.macos.conf.json` replaces parts of `src-tauri/tauri.conf.json` on a Mac.
 - `src/popup.ts` is the overlay. The code calls it `popup`, and users only see "Overlay".
 - `src-tauri/template/` is copied to players' data folders. Its `AGENTS.md` is for their assistants, not for this repo.
 - `service/` and `.github/workflows/prices.yml` collect prices for everyone, on the `prices` branch.
@@ -68,6 +68,7 @@ Run only what the change needs, and save full runs for a finished batch.
 - Saved data or other Rust code: `npm run test:rust`
 - Windows, settings, item views or price checks: `npm run test:app`. It runs the real app offline, in a hidden session that leaves the screen, focus and clipboard alone
 - Focus, Esc or the tray menu: `npm run test:focus`. It takes over the mouse and keyboard, so ask first. GitHub runs it on every push
+- The macOS version: `npm run test:mac`, on a Mac. It takes over the screen, mouse and keyboard, so ask first. GitHub runs it on every push
 - Styles: look at the screen too
 - To run the app: `npm run tauri dev`
 

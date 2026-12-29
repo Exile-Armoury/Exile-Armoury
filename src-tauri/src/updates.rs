@@ -40,10 +40,11 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> 
     Ok(version)
 }
 
-/// Downloads the update, checks its signature and starts the installer, which restarts the app.
+/// Downloads the update, checks its signature, installs it and restarts the app.
 /// Tells the window how much is downloaded, as a percentage, whenever that changes.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    crate::check_place()?;
     let update = find(&app).await?.ok_or("Up to date.")?;
     let (done, last) = (AtomicUsize::new(0), AtomicUsize::new(0));
     let progress = |size: usize, total: Option<u64>| {
@@ -59,7 +60,9 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     update
         .download_and_install(progress, || {})
         .await
-        .map_err(|e| format!("Unable to install the update: {e}"))
+        .map_err(|e| format!("Unable to install the update: {e}"))?;
+    // Only a Mac gets here. In Windows the installer closes the app and starts it again.
+    app.restart()
 }
 
 pub fn watch(app: AppHandle) {

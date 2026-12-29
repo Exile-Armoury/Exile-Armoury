@@ -87,11 +87,14 @@ void self.listen<Report>("report", async ({ payload }) => {
   // The game gets every click, unless there is something to click or explain.
   const clickable = buttons || !!root.querySelector("[data-keyword]");
   root.classList.remove("flipped");
+  // The window shows before the page knows which side it is on. Until then, prices could be on the wrong one.
+  root.style.visibility = "hidden";
   // Whether it is to the left of the pointer. Prices then go on the near side.
   const before = size();
   const [placed, flipped] = await invoke<[number, boolean]>("place_popup", { ...before, clickable });
   id = placed;
   root.classList.toggle("flipped", flipped);
+  root.style.visibility = "";
   // Prices can arrive before the overlay has its place.
   const now = size();
   if (now.width !== before.width || now.height !== before.height) void invoke("resize_popup", { id, ...now });

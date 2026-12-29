@@ -17,7 +17,7 @@
 | Add, change or remove an item   | Open **Gear**                                                                               |
 | Choose what is shown, and where | **Settings** → **Item Results** and **Price Checks**                                        |
 | Install an update               | **Settings** → **Startup and Updates**. A green dot on **Settings** indicates a new version |
-| Exit the app                    | Right-click the tray icon and select **Exit**. Closing the window keeps the app in the tray |
+| Exit the app                    | Use the tray or menu bar icon. Closing the window keeps the app running                     |
 
 ## Import a Build
 

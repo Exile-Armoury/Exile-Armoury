@@ -18,6 +18,7 @@
     "test:rust": "cargo test --locked --workspace --manifest-path src-tauri/Cargo.toml",
     "test:app": "npm run build:test && node tests/app/hidden.mjs --project=offline",
     "test:focus": "npm run build:test && playwright test --project=focus",
+    "test:mac": "npm run build:test && playwright test --project=mac",
     "test:all": "npm run check && npm run test:rust && npm run test:app",
     "test:live": "npm run build:test && playwright test --project=live"
   },

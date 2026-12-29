@@ -15,14 +15,16 @@
 4. In `CHANGELOG.md`, rename `## Unreleased` to the version. The release fails without a part for it.
 5. Review `AGENTS.md` and `docs/dev/` for anything out of date.
 6. Commit, and open a pull request from `next-release` into `main`, which only accepts tested code. Once the maintainer agrees, merge it with a merge commit, and push a matching tag such as `v0.7.0`. A published release can't be changed: fixing one takes a new version.
-7. Compare the installer's size with the last release's. If it grew by more than 10%, find out why and tell the maintainer. In 0.6.2 it was 3.6 MB.
+7. Compare the sizes of the Windows installer and the Mac app with the last release's. If one grew by more than 10%, find out why and tell the maintainer. In 0.6.2 the installer was 3.6 MB.
 
-GitHub then updates the trade site's lists, runs the tests, builds and signs the installer, and publishes `latest.json`, which installed copies read.
+GitHub then updates the trade site's lists once, and runs the tests and builds and signs the app on Windows and macOS. It collects everything in a draft release, and publishes it only when both are ready. Installed copies read its `latest.json`.
 
-- The job's log shows what was new or gone in the trade site's lists. The repo's own copy stays as it was.
+- If GitHub has no Mac free, that job is cancelled and nothing is published. Run only the failed jobs again: the draft keeps the rest.
+- The `draft` job's log shows what was new or gone in the trade site's lists. The repo's own copy stays as it was.
 - The release fails if the site has a kind of gear the app doesn't know, or no longer has something the app uses. Fix that first.
-- If the site refuses the requests, the job warns and uses the repo's copy. Don't work around it, or use another project's copy.
-- Signing uses the repo secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+- If the site refuses the requests, that job warns and uses the repo's copy. Don't work around it, or use another project's copy.
+- Signing uses the repo secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. `scripts/release.mjs` checks the result with the app's own key.
+- The Mac app is only signed for updates, not by Apple, which costs money each year. Players approve it once.
 
 ## After a game patch
 

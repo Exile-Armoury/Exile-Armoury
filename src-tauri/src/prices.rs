@@ -4,7 +4,7 @@
 use crate::history::{log_price, now, Checked};
 use crate::import::{address, web_client};
 use crate::ninja::{self, Rates};
-use crate::{windows, App};
+use crate::{system, App};
 use armoury_core::{encode, estimate, listed_item, Choice, Listed, Search};
 use reqwest::header::HeaderMap;
 use reqwest::{RequestBuilder, StatusCode};
@@ -609,7 +609,7 @@ pub fn open_trade_site(
     choice: Option<Choice>,
 ) -> Result<(), String> {
     let (search, league) = chosen(&state, &text, choice)?;
-    if windows::open_in_browser(&search.address(&league)) {
+    if system::open_in_browser(&search.address(&league)) {
         Ok(())
     } else {
         Err("Unable to open your browser.".into())

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added a version for Macs with Apple silicon and macOS 26 or later.
+- Prices in the overlay no longer appear on the wrong side for a moment when it opens to the left of the pointer.
+
 ## 0.7.3
 
 - Price checks now work for jewels, tablets, waystones and relics of any rarity, and for Djinn Barya and Inscribed Ultimatum.

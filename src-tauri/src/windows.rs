@@ -10,6 +10,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, POINT, RECT};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
+use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
 use windows_sys::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
 };
@@ -27,6 +28,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 const CURSOR_GAP: f64 = 24.0;
+/// Another program keeps the clipboard to itself until its copy is complete.
+pub const COPY_TIME: Duration = Duration::ZERO;
 const CLOSE_HOTKEY: i32 = 1;
 /// How often `open` makes sure of the keyboard, and how long it waits before each time.
 const FOCUS_CHECKS: usize = 4;
@@ -168,6 +171,21 @@ pub fn documents() -> Option<PathBuf> {
         CoTaskMemFree(found.cast());
         path
     }
+}
+
+/// Only a Mac makes those.
+pub fn is_temporary_copy() -> bool {
+    false
+}
+
+/// Where each program has a folder for its settings.
+pub fn settings_folder() -> PathBuf {
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default())
+}
+
+/// Changes whenever something is copied, in any program.
+pub fn clipboard_changes() -> u32 {
+    unsafe { GetClipboardSequenceNumber() }
 }
 
 fn shell(action: &str, target: &OsStr) -> bool {
