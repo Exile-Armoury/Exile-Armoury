@@ -25,8 +25,8 @@ use std::sync::{mpsc, OnceLock};
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
 
 const CURSOR_GAP: f64 = 24.0;
-/// The game's bundle identifier. Not known yet, so nothing matches it.
-const GAME: &str = "";
+/// The game's bundle identifier.
+const GAME: &str = "com.GGG.PathOfExile2";
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 /// Whether the overlay may have the keyboard.
