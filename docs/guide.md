@@ -62,7 +62,7 @@ Select a league in **Settings** → **Price Checks**. Copying an item then also 
 | Item                                         | Search                                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Unique                                       | Name and type. Select the modifiers that matter to search for the item's exact rolls or better. |
-| Magic or rare                                | Item type, rarity, item level and commonly sought modifiers, each at the same tier or better    |
+| Magic or rare                                | Item type, rarity and commonly sought modifiers, each at the same tier or better                |
 | Normal                                       | Item type, rarity, item level, sockets and implicit modifiers                                   |
 | Currency, runes, essences, omens and similar | No search. Shows the current price from [poe.ninja](https://poe.ninja/poe2/economy)             |
 
@@ -74,17 +74,20 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 
 ### Adjust a Search
 
-- **Item level, quality, sockets, armour, evasion, energy shield and DPS:** select the name to include or exclude it, or edit its number. Only item level and DPS start included, and neither does for uniques.
+- **Item level, quality, sockets, armour, evasion, energy shield and DPS:** select the name to include or exclude it, or edit its number. DPS starts included, except for uniques. Item level and sockets start included only for normal items.
 - **Modifiers:** select one to include or exclude it. Those that are part of the armour, evasion, energy shield or DPS start excluded.
-- **Tier:** select a modifier's tier to only find items where that modifier is fractured. It turns gold, and is always needed. Modifiers that are fractured on the copied item start that way. Select it again to accept any. Combined modifiers cannot be fractured.
+- **Tier:** select a modifier's tier to only find items where that modifier is fractured. It turns gold, and is always needed. Modifiers that are fractured on the copied item start that way. Combined modifiers cannot be fractured.
 - **Needed:** sets how many of the included modifiers an item must have. Shown when there are two or more.
-- **Values:** select a box, enter a number and press `Enter`. An empty box accepts any value. The overlay receives keyboard input until you finish.
+- **Min and Max:** select a box, enter a number and press `Enter`. An empty box accepts any value. The overlay receives keyboard input until you finish.
 - **Item type**, such as **Sapphire Ring:** select it when the type itself is valuable. On by default for normal items.
 - **Normal**, **Magic** or **Rare:** the item's own rarity. On by default, to find only items of the same rarity. Select it to find any rarity except unique, then select **Search**.
 - **Instant Buyout:** select it to change between instant buyout, in-person and both, then select **Search**. This applies to the current search only. The default is in **Settings**.
 - **Corrupted, mirrored, sanctified and fractured items:** excluded, unless the copied item is one. Corrupted, mirrored and sanctified items are compared only with others of the same kind.
 - **Search:** highlighted when the search has changed since the results were found.
-- **Values:** sets the minimum of every modifier on magic and rare items, except those you entered: the item's exact roll, the lowest of the same tier, or a percentage lower than its roll.
+- **Values:** sets every minimum at once, except those you entered. Uniques and normal items only have **Exact Roll**.
+  - **Exact Roll:** selects every modifier, at the item's own rolls or better.
+  - **Same Tier:** accepts the lowest roll of each modifier's tier. Magic and rare items start with it.
+  - **Any Roll:** selects the item type and every modifier, without minimums, to show how many similar items are listed. Each elemental resistance must match.
 
 Elemental resistances are combined into one total, and so are modifiers with the same text. These use the trade site's pseudo modifiers where it has one. It has none for armour or evasion.
 

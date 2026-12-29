@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Price checks for uniques start with nothing selected, and use the item's exact roll for each modifier you select.
-- Values, a new row in price checks for magic and rare items, sets how close modifiers must be to the item's own. It replaces the Lowest Roll setting.
+- Values, a new row in price checks, replaces the Lowest Roll setting. Exact Roll selects every modifier at the item's own roll, Same Tier accepts the lowest roll of each tier, and Any Roll finds the same item type and modifiers with any roll.
+- Price checks for magic and rare items no longer start with item level included.
 
 ## 0.7.1
 

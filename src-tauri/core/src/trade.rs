@@ -156,9 +156,8 @@ fn rolled(text: &str, site: &str) -> Option<Option<f64>> {
 /// How many percent lower than its own roll to accept, where a tier isn't known.
 const CLOSE: u32 = 10;
 
-/// Every minimum a filter can start with, by the names `src/prices.ts` uses: its own roll, the
-/// lowest of the same tier, or a percentage lower than its roll. Implicits have no tiers, so theirs
-/// is their own roll.
+/// The minimums a filter can start with, by the names `src/prices.ts` uses: its own roll, or the
+/// lowest of the same tier. Implicits have no tiers, so theirs is their own roll.
 fn minimums(filter: &Filter) -> BTreeMap<&'static str, f64> {
     let Some(value) = filter.value.filter(|_| !filter.option) else {
         return BTreeMap::new();
@@ -168,12 +167,7 @@ fn minimums(filter: &Filter) -> BTreeMap<&'static str, f64> {
         Some((lowest, _)) => lowest,
         None => lower(value, CLOSE),
     };
-    let percentages = [("5", 5), ("10", 10), ("20", 20)];
-    let lower = percentages.map(|(name, percent)| (name, lower(value, percent)));
-    [("exact", value), ("tier", tier)]
-        .into_iter()
-        .chain(lower)
-        .collect()
+    BTreeMap::from([("exact", value), ("tier", tier)])
 }
 
 /// `value` less a percentage of it, without more decimals than it had.
@@ -330,6 +324,9 @@ pub struct Filter {
     /// The site's ids for it when it is fractured.
     #[serde(skip)]
     fracture: Vec<&'static str>,
+    /// The ids of the modifiers a sum adds up. Empty if one of them isn't certain.
+    #[serde(skip)]
+    parts: Vec<&'static str>,
     /// Its id once it is the sum of several modifiers.
     #[serde(skip)]
     total_id: Option<&'static str>,
@@ -380,6 +377,10 @@ pub struct Search {
     /// How many of the counted filters an item needs. All of them would find almost nothing.
     pub need: usize,
     pub listings: Listings,
+    /// Asks for the modifiers a sum adds up instead of the sum, unless that has a limit. Items need
+    /// all of them. Otherwise any roll of Fire Resistance would find Cold Resistance too.
+    #[serde(skip)]
+    same_modifiers: bool,
     /// What was done to other items but not to this one, by the site's names. Those are left out.
     #[serde(skip)]
     without: Vec<&'static str>,
@@ -403,6 +404,7 @@ pub struct Choice {
     pub filters: Vec<(bool, Option<f64>, Option<f64>, bool)>,
     pub need: usize,
     pub listings: Listings,
+    pub same_modifiers: bool,
 }
 
 fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
@@ -423,6 +425,7 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         plain: None,
         fractured: None,
         fracture: vec![],
+        parts: vec![],
         total_id: None,
         place: Place::Stat,
         ids,
@@ -492,9 +495,18 @@ fn modifiers(item: &Item) -> Vec<Filter> {
         let known = same.tier.is_some() || new.tier.is_some();
         let mut levels = std::mem::take(&mut same.levels);
         add_levels(&mut levels, new.levels);
+        let mut parts = std::mem::take(&mut same.parts);
+        if parts.is_empty() || new.parts.is_empty() {
+            parts.clear();
+        } else {
+            parts.extend(new.parts);
+            parts.sort_unstable();
+            parts.dedup();
+        }
         *same = Filter {
             total_id: pseudo(site),
             levels,
+            parts,
             // With an implicit in it, it still belongs with the prefixes or suffixes.
             kind: same.kind.max(new.kind),
             tier: tiers.filter(|_| known).map(|(a, b)| (a.0 + b.0, a.1 + b.1)),
@@ -511,7 +523,13 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 let site = "+#% Elemental Resistance";
                 let text = site.replace('#', &total.to_string());
                 let id = "pseudo.pseudo_total_elemental_resistance";
+                let own = shape(&m.text);
+                let known = STATS
+                    .iter()
+                    .filter(|s| s.id.starts_with(from) && s.shape == own);
+                let parts: Vec<_> = known.map(|s| s.id).collect();
                 let new = Filter {
+                    parts: if parts.len() == 1 { parts } else { vec![] },
                     tier: tier_of(m, elemental_resistance),
                     levels: levels([m]),
                     kind: m.kind,
@@ -551,6 +569,7 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                         && !UNWANTED.is_match(&m.text)),
                 fractured,
                 fracture,
+                parts: if ids.len() == 1 { ids.clone() } else { vec![] },
                 ..filter(&m.text, value.filter(|_| one), ids)
             };
             add(new, stat.text);
@@ -629,9 +648,9 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
     let normal = item.rarity == Rarity::Normal;
     let mut found = vec![];
     if extras.level > 0.0 {
-        // Uniques are the same at any level.
-        let (level, on) = (Some(extras.level), item.rarity != Rarity::Unique);
-        found.push(option("Item Level", level, on, Place::Type, "ilvl"));
+        // It only matters for crafting, which is what normal items are for.
+        let level = Some(extras.level);
+        found.push(option("Item Level", level, normal, Place::Type, "ilvl"));
     }
     if quality > 0.0 {
         let quality = Some(quality);
@@ -736,6 +755,7 @@ impl Search {
             // Up to three are few enough to want them all.
             need: on - on / 4,
             listings: Listings::default(),
+            same_modifiers: false,
             without: missing(item),
             name: name.filter(|_| unique).map(str::to_string),
             base: base.map(str::to_string),
@@ -743,7 +763,8 @@ impl Search {
             unique,
             identified: unique && item.unidentified && name.is_some(),
         };
-        search.accept(if unique { "exact" } else { "tier" });
+        let has_tiers = matches!(item.rarity, Rarity::Magic | Rarity::Rare);
+        search.accept(if has_tiers { "tier" } else { "exact" });
         Some(search)
     }
 
@@ -769,6 +790,7 @@ impl Search {
         }
         self.need = choice.need;
         self.listings = choice.listings;
+        self.same_modifiers = choice.same_modifiers;
     }
 
     /// The search as the site writes it.
@@ -802,10 +824,18 @@ impl Search {
             query["filters"]["misc_filters"]["filters"]["identified"] = json!({ "option": "true" });
         }
 
-        let counted = || self.filters.iter().filter(|f| f.is_counted());
+        let by_parts = |f: &Filter| {
+            self.same_modifiers && f.sum && !f.parts.is_empty() && f.min.or(f.max).is_none()
+        };
+        let counted = || {
+            let all = self.filters.iter().filter(|f| f.is_counted());
+            all.filter(|f| !by_parts(f))
+        };
         let most = counted().count();
+        let needed = self.filters.iter().filter(|f| f.is_counted()).count() - most;
+        let need = self.need.saturating_sub(needed);
         // The site refuses a search that is too complex, and "count" costs more than "and".
-        let need_all = self.need >= most && counted().all(|f| f.ids.len() == 1);
+        let need_all = need >= most && counted().all(|f| f.ids.len() == 1);
         // What an item must have, and what it must have some of. Both are in the app's order.
         let mut all = vec![];
         let mut some = vec![];
@@ -828,6 +858,10 @@ impl Search {
                     groups
                         .push(json!({ "type": "count", "value": { "min": 1 }, "filters": these }));
                 }
+                continue;
+            }
+            if by_parts(filter) {
+                all.extend(filter.parts.iter().map(|id| json!({ "id": id })));
                 continue;
             }
             let stats = if need_all { &mut all } else { &mut some };
@@ -869,7 +903,7 @@ impl Search {
             groups.insert(0, json!({ "type": "and", "filters": all }));
         }
         if !some.is_empty() {
-            let need = self.need.clamp(1, most);
+            let need = need.clamp(1, most);
             let these = json!({ "type": "count", "value": { "min": need }, "filters": some });
             groups.push(these);
         }
@@ -922,7 +956,9 @@ mod tests {
 
     fn close(text: &str) -> Search {
         let mut search = Search::of(text).unwrap();
-        search.accept("10");
+        for filter in search.filters.iter_mut().filter(|f| !f.option) {
+            filter.min = filter.value.map(|value| lower(value, CLOSE));
+        }
         search
     }
 
@@ -1298,6 +1334,7 @@ mod tests {
             ],
             need: 4, // more than are on
             listings: Listings::Both,
+            same_modifiers: false,
         };
         assert_eq!(ring.query()["status"]["option"], "securable");
         ring.choose(&choice);
@@ -1314,6 +1351,55 @@ mod tests {
             "Sapphire Ring",
             "the base was switched on"
         );
+    }
+
+    #[test]
+    fn item_level_starts_on_only_for_normal_items() {
+        let level = |rarity: &str| {
+            let text = format!("Item Class: Belts\nRarity: {rarity}\nHeavy Belt\n--------\nItem Level: 80\n--------\n+50 to maximum Life");
+            let filters = Search::of(&text).unwrap().filters;
+            filters.iter().find(|f| f.text == "Item Level").unwrap().on
+        };
+        assert!(level("Normal"));
+        assert!(!level("Magic") && !level("Rare"));
+    }
+
+    #[test]
+    fn any_roll_needs_the_same_modifiers() {
+        let mut ring = Search::of("Item Class: Rings\nRarity: Rare\nTest Loop\nSapphire Ring\n--------\nItem Level: 75\n--------\n+25% to Cold Resistance (implicit)\n--------\n+80 to maximum Life\n+32% to Fire Resistance\n+30% to Lightning Resistance\n+20 to Strength").unwrap();
+        let ids = |ring: &Search| -> Vec<String> {
+            let query = ring.query();
+            let groups = query["stats"].as_array().unwrap();
+            let filters = groups.iter().flat_map(|g| g["filters"].as_array().unwrap());
+            filters
+                .map(|f| f["id"].as_str().unwrap().to_string())
+                .collect()
+        };
+        for filter in ring.filters.iter_mut().filter(|f| !f.option) {
+            (filter.on, filter.min) = (true, None);
+        }
+        ring.need = 3;
+        let total = "pseudo.pseudo_total_elemental_resistance".to_string();
+        assert!(ids(&ring).contains(&total));
+        ring.same_modifiers = true;
+        let own = ids(&ring);
+        assert!(!own.contains(&total));
+        // Life, Strength, Fire and Lightning, then the implicit Cold.
+        assert_eq!(own.len(), 5);
+        assert_eq!(
+            own.iter().filter(|id| id.starts_with("implicit.")).count(),
+            1
+        );
+        // With fewer needed, its resistances still are.
+        ring.need = 2;
+        let stats = &ring.query()["stats"];
+        assert_eq!(stats[0]["type"], "and");
+        assert_eq!(stats[0]["filters"].as_array().unwrap().len(), 3);
+        assert_eq!(stats[1]["value"]["min"], 1);
+        // A number is for the total.
+        let sum = ring.filters.iter_mut().find(|f| f.sum).unwrap();
+        sum.min = Some(60.0);
+        assert!(ids(&ring).contains(&total));
     }
 
     #[test]
@@ -1336,8 +1422,6 @@ mod tests {
 
         ring.accept("exact");
         assert_eq!(find(&ring, "Elemental Resistance").min, Some(55.0));
-        ring.accept("20");
-        assert_eq!(find(&ring, "Life").min, Some(64.0));
         assert_eq!(find(&ring, "Item Level").min, Some(75.0), "not a roll");
         // An empty box accepts any.
         ring.filters.iter_mut().for_each(|f| f.min = None);
@@ -1510,6 +1594,7 @@ mod tests {
             filters: filters.collect(),
             need: search.need,
             listings: search.listings,
+            same_modifiers: false,
         };
         search.choose(&choice);
         assert_eq!(without(&search), Value::Null);

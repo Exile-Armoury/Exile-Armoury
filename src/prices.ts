@@ -27,8 +27,8 @@ interface Filter {
   /** The lowest and highest to accept. Null accepts any. */
   min: number | null;
   max: number | null;
-  /** Every minimum it can start with. See `Values`. */
-  minimums: Partial<Record<Values, number>>;
+  /** The minimums it can start with. Empty for what isn't a roll. */
+  minimums: Partial<Record<"exact" | "tier", number>>;
   /** The lowest and highest roll of the modifier's tier, if that is known. */
   tier: [number, number] | null;
   /** The tier of each modifier it adds up, if known. 1 is the best. */
@@ -48,9 +48,8 @@ interface Filter {
   /** Whether it has to be fractured, which is always needed. Null if the site can't search for that. */
   fractured: boolean | null;
 }
-/** How close to the item's own rolls to search: the same, the same tier, or how many percent lower. */
-type Values = "exact" | "tier" | Percentage;
-type Percentage = (typeof PERCENTAGES)[number];
+/** How close to the item's own rolls to search. */
+type Values = keyof typeof VALUES;
 /** How sellers trade. */
 export type Listings = "instant" | "inPerson" | "both";
 export interface Search {
@@ -140,7 +139,7 @@ const SHOWN = 10;
 const MOST_MODIFIERS = 12;
 /** About how long a browser takes to open. */
 const OPENING = 2000;
-const PERCENTAGES = ["5", "10", "20"] as const;
+const VALUES = { exact: "Exact Roll", tier: "Same Tier", any: "Any Roll" };
 const LISTINGS: [Listings, string][] = [
   ["instant", "Instant Buyout"],
   ["inPerson", "In Person"],
@@ -571,15 +570,23 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   const search = structuredClone(report.search!);
   const { filters } = search;
   const unique = report.rarity === "unique";
-  let values: Values = unique ? "exact" : "tier";
-  /** The one the Values row shows, whether it is chosen or not. */
-  let percentage: Percentage = "10";
+  /** Uniques and implicit modifiers don't have tiers. */
+  const hasTiers = report.rarity === "magic" || report.rarity === "rare";
+  let values: Values = hasTiers ? "tier" : "exact";
   const quality = filters.find((filter) => filter.option && filter.text === "Quality");
   /** The quality the armour and so on in the boxes are for. */
   let shownQuality = quality?.value ?? 0;
   /** Those whose minimum the player typed, which only the player changes. */
   const typedMinimums = new Set<Filter>();
   const counted = () => filters.filter((filter) => filter.on && filter.counted && !filter.fractured).length;
+  const modifiers = filters.filter((filter) => !filter.option && !filter.total);
+  /** Such as its item level and armour. */
+  const numbers = filters.filter((filter) => filter.total || (filter.option && filter.value !== null));
+  const base = filters.find((filter) => filter.text.startsWith("Base: "));
+  const chosen = () => ({ values, need: search.need, on: filters.map((filter) => filter.on) });
+  const start = chosen();
+  /** What was chosen before Exact Roll or Any Roll, which a second click brings back. */
+  let earlier = start;
 
   const panel = el("section", "prices");
   const answer = el("div", "answer");
@@ -663,9 +670,10 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     }),
   );
 
-  /** The minimum for the values and quality chosen. Undefined for what isn't a roll. */
-  function minimum({ minimums, plain, value }: Filter) {
-    const min = minimums[values];
+  /** The minimum for the values and quality chosen. Null accepts any. Undefined for what isn't a roll. */
+  function minimum({ minimums, plain, value, total: isTotal }: Filter) {
+    if (values === "any" && !isTotal && minimums.exact !== undefined) return null;
+    const min = minimums[values === "any" ? "tier" : values];
     if (!plain || min === undefined || shownQuality === quality?.value) return min;
     const total = plain[0] * (1 + shownQuality / 100) + plain[1];
     return Math.floor((min * total) / value! + 1e-6);
@@ -676,10 +684,10 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     for (const [i, filter] of filters.entries()) {
       const min = minimum(filter);
       if (min === undefined || typedMinimums.has(filter)) continue;
-      if (filter.max !== null && filter.max < min) continue; // a maximum was typed
+      if (min !== null && filter.max !== null && filter.max < min) continue; // a maximum was typed
       filter.min = min;
       const box = list.querySelector<HTMLInputElement>(`[data-filter="${i}"][data-end="min"]`);
-      if (box) box.value = String(min);
+      if (box) box.value = min === null ? "" : String(min);
     }
   }
 
@@ -756,52 +764,51 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return node;
   }
 
+  /** Whether that button selects a filter. Undefined if it leaves it as it is. */
+  function selects(to: Values, filter: Filter) {
+    if (to === "tier") return undefined; // only sets the minimums
+    if (modifiers.includes(filter)) return true;
+    if (to === "exact") return undefined;
+    if (filter === base) return true;
+    return numbers.includes(filter) ? false : undefined;
+  }
+
+  /** Whether everything is as that button leaves it. */
+  const isChosen = (to: Values) =>
+    values === to && filters.every((filter) => (selects(to, filter) ?? filter.on) === filter.on);
+
+  function chooseValues(to: Values) {
+    const back = to !== "tier" && isChosen(to) ? earlier : null;
+    if (back) {
+      for (const [i, filter] of filters.entries()) filter.on = back.on[i];
+      search.need = back.need;
+      earlier = start;
+    } else if (to !== "tier") {
+      earlier = chosen();
+      for (const filter of filters) filter.on = selects(to, filter) ?? filter.on;
+      search.need = counted();
+    }
+    values = back?.values ?? to;
+    changeQuality(); // which sets every minimum
+    drawFilters();
+    list.querySelector<HTMLElement>(`[data-values="${to}"]`)?.focus({ preventScroll: true });
+    showChanged();
+    place.resized();
+  }
+
   /** How close to the item's own rolls to search, for every modifier at once. */
   function valuesRow() {
     const row = el("div", "options");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", "Values");
-    const choose = (to: Values) => {
-      values = to;
-      refill();
-      show();
-      showChanged();
-    };
-    const button = (text: string, click: () => void) => {
-      const node = el("button", "", text) as HTMLButtonElement;
-      node.type = "button";
-      node.addEventListener("click", click);
-      return node;
-    };
-    const exact = button("Exact Roll", () => choose("exact"));
-    const tier = button("Same Tier", () => choose("tier"));
-    const lower = button("", () => choose(percentage));
-    const step = (text: string, title: string, by: number) => {
-      const node = button(text, () => {
-        percentage = PERCENTAGES[PERCENTAGES.indexOf(percentage) + by];
-        choose(percentage);
-        if (node.disabled) lower.focus(); // a disabled button would lose the keyboard
-      });
-      node.title = title;
-      node.setAttribute("aria-label", `${title}: percentage lower`);
-      return node;
-    };
-    const less = step("−", "Less", -1);
-    const more = step("+", "More", 1);
-    const group = el("div");
-    group.append(less, lower, more);
-    row.append(exact, tier, group);
-    function show() {
-      const isLower = values === percentage;
-      exact.ariaPressed = String(values === "exact");
-      tier.ariaPressed = String(values === "tier");
-      lower.ariaPressed = String(isLower);
-      lower.textContent = `${percentage}% Lower`;
-      group.className = isLower ? "percentage on" : "percentage";
-      less.disabled = percentage === PERCENTAGES[0];
-      more.disabled = percentage === PERCENTAGES[PERCENTAGES.length - 1];
+    const shown = hasTiers ? (["exact", "tier", "any"] as const) : (["exact"] as const);
+    for (const to of shown) {
+      const button = el("button", "", VALUES[to]) as HTMLButtonElement;
+      button.type = "button";
+      button.dataset.values = to;
+      button.addEventListener("click", () => chooseValues(to));
+      row.append(button);
     }
-    show();
     return row;
   }
 
@@ -857,17 +864,13 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
       totals.append(...shown.map(valueButton));
       list.append(el("div", "kind first", isDamage ? "Damage" : "Defences"), totals);
     }
-    const mods = filters.filter((filter) => !filter.option && !filter.total);
-    for (const [i, filter] of mods.entries()) {
-      const last = mods[i - 1];
+    for (const [i, filter] of modifiers.entries()) {
+      const last = modifiers[i - 1];
       if (!filter.sum) list.append(kindCell(filter.kind, last?.kind));
       else list.append(last?.sum ? el("div", "kind") : el("div", "kind first", "Total"));
       list.append(...row(filter));
     }
-    const hasRolls = filters.some((filter) => minimum(filter) !== undefined);
-    if (hasRolls && (report.rarity === "magic" || report.rarity === "rare")) {
-      list.append(el("div", "kind first", "Values"), valuesRow());
-    }
+    if (modifiers.length) list.append(el("div", "kind first", "Values"), valuesRow());
     if (!unique && counted() > 1) {
       const needed = stepper(
         "modifiers needed",
@@ -890,12 +893,16 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
       filters: filters.map(({ on, min, max, fractured }) => [on, min, max, fractured === true]),
       need: search.need,
       listings: search.listings,
+      same_modifiers: values === "any",
     },
   });
   /** The search the results are for. */
   let searched = "";
-  /** Makes Search stand out while the results are for something else. */
+  /** Shows which values are chosen, and makes Search stand out while the results are for something else. */
   function showChanged() {
+    for (const button of list.querySelectorAll<HTMLElement>("[data-values]")) {
+      button.ariaPressed = String(isChosen(button.dataset.values as Values));
+    }
     searchButton.classList.toggle("primary", JSON.stringify(request()) !== searched);
   }
   function show(...nodes: HTMLElement[]) {

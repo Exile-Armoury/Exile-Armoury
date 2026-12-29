@@ -1126,17 +1126,15 @@ h2 {
   border-color: transparent;
   background: none;
 }
-/* A button with a number to change inside it, or with buttons for that on each side. */
-.value,
-.percentage {
+/* A button with a number to change inside it. */
+.value {
   display: flex;
   align-items: baseline;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--button);
 }
-.value.on,
-.percentage.on {
+.value.on {
   border-color: var(--head);
 }
 .options .value button {
@@ -1145,19 +1143,10 @@ h2 {
   border-radius: 3px 0 0 3px;
   background: none;
 }
-.options .percentage button {
-  width: 1.6rem;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.options .percentage button[aria-pressed] {
-  width: 6rem;
-}
-.options :is(.value, .percentage) button:hover:enabled {
+.options .value button:hover {
   background: var(--hover);
 }
-.options :is(.value, .percentage) button:active:enabled {
+.options .value button:active {
   background: var(--pressed);
 }
 .filters .value input[type="text"] {
