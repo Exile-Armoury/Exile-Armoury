@@ -115,18 +115,22 @@ impl Settings {
             .unwrap_or_default()
     }
 
-    /// Replaces the file in one step, so closing the app or losing power can't leave half of it.
     pub fn save(&self, file: &Path) -> Result<(), String> {
-        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        if let Some(dir) = file.parent() {
-            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        let new = file.with_extension("new");
-        File::create(&new)
-            .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
-            .and_then(|_| fs::rename(&new, file))
-            .map_err(|e| format!("Unable to save settings: {e}"))
+        write_json(file, self)
     }
+}
+
+/// Replaces the file in one step, so closing the app or losing power can't leave half of it.
+pub fn write_json(file: &Path, what: &impl Serialize) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(what).map_err(|e| e.to_string())?;
+    if let Some(dir) = file.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let new = file.with_extension("new");
+    File::create(&new)
+        .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
+        .and_then(|_| fs::rename(&new, file))
+        .map_err(|e| format!("Unable to save settings: {e}"))
 }
 
 #[cfg(test)]
