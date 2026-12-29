@@ -323,6 +323,16 @@ pub fn documents() -> Option<PathBuf> {
     std::env::home_dir().map(|home| home.join("Documents"))
 }
 
+/// Whether macOS runs a temporary copy of the app, which can't be changed and is gone later. It does
+/// that with a downloaded app until the player moves it.
+pub fn is_temporary_copy() -> bool {
+    std::env::current_exe().is_ok_and(|program| is_temporary(&program))
+}
+
+fn is_temporary(program: &Path) -> bool {
+    program.iter().any(|part| part == "AppTranslocation")
+}
+
 /// Where each program has a folder for its settings.
 pub fn settings_folder() -> PathBuf {
     let home = std::env::home_dir().unwrap_or_default();
@@ -574,6 +584,14 @@ mod tests {
 
     fn area(x: f64, y: f64, width: f64, height: f64) -> NSRect {
         NSRect::new(NSPoint::new(x, y), NSSize::new(width, height))
+    }
+
+    #[test]
+    fn a_downloaded_app_that_was_not_moved_is_temporary() {
+        let program = "Exile Armoury.app/Contents/MacOS/exile-armoury";
+        let copy = "/private/var/folders/ab/cd/X/AppTranslocation/1234-5678/d";
+        assert!(is_temporary(&Path::new(copy).join(program)));
+        assert!(!is_temporary(&Path::new("/Applications").join(program)));
     }
 
     #[test]

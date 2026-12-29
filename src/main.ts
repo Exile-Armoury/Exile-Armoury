@@ -280,7 +280,13 @@ theme.addEventListener("change", () => attempt(() => save({ theme: theme.value a
 systemLight.addEventListener("change", applyAppearance);
 autostart.addEventListener("change", () =>
   attempt(async () => {
-    await (autostart.checked ? enable() : disable());
+    try {
+      if (autostart.checked) await invoke("check_place");
+      await (autostart.checked ? enable() : disable());
+    } catch (error) {
+      autostart.checked = await isEnabled();
+      throw error;
+    }
     await save({ startMinimized: null }); // on or off with it
   }),
 );

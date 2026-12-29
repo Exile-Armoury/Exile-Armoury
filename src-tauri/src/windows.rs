@@ -173,6 +173,11 @@ pub fn documents() -> Option<PathBuf> {
     }
 }
 
+/// Only a Mac makes those.
+pub fn is_temporary_copy() -> bool {
+    false
+}
+
 /// Where each program has a folder for its settings.
 pub fn settings_folder() -> PathBuf {
     PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default())

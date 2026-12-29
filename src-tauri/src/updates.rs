@@ -44,6 +44,7 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> 
 /// Tells the window how much is downloaded, as a percentage, whenever that changes.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    crate::check_place()?;
     let update = find(&app).await?.ok_or("Up to date.")?;
     let (done, last) = (AtomicUsize::new(0), AtomicUsize::new(0));
     let progress = |size: usize, total: Option<u64>| {

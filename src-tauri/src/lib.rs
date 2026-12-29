@@ -709,6 +709,17 @@ fn choose_mode(app: AppHandle, state: State<App>, mode: Mode) -> Result<(), Stri
     apply_settings(&app, Settings { mode, ..settings })
 }
 
+/// Updating the app and starting it at login only work from where it stays.
+#[tauri::command]
+fn check_place() -> Result<(), String> {
+    if system::is_temporary_copy() {
+        return Err(
+            "Quit Exile Armoury, move it to the Applications folder, then open it again.".into(),
+        );
+    }
+    Ok(())
+}
+
 /// EXILE_ARMOURY_CONFIG lets tests run without touching the real settings.
 fn settings_file(identifier: &str) -> PathBuf {
     let folder = match std::env::var_os("EXILE_ARMOURY_CONFIG") {
@@ -804,6 +815,7 @@ pub fn run() {
             close_menu,
             choose_in_menu,
             choose_mode,
+            check_place,
             #[cfg(windows)]
             titlebar::title_button,
             #[cfg(windows)]
