@@ -726,6 +726,7 @@ select::picker-icon {
   width: 6px;
   height: 6px;
   margin: 0 2px 3px;
+  padding: 0; /* WebKit adds some at the sides, which makes one arm longer */
   border: solid;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
