@@ -64,6 +64,8 @@ Select a league in **Settings** → **Price Checks**. Copying an item then also 
 | Unique                                       | Name and type. Select the modifiers that matter to search for the item's exact rolls or better. |
 | Magic or rare                                | Item type, rarity and commonly sought modifiers, each at the same tier or better                |
 | Normal                                       | Item type, rarity, item level, sockets and implicit modifiers                                   |
+| Waystone                                     | Tier and rarity                                                                                 |
+| Djinn Barya or Inscribed Ultimatum           | Name, area level and the Ultimatum's hint                                                       |
 | Currency, runes, essences, omens and similar | No search. Shows the current price from [poe.ninja](https://poe.ninja/poe2/economy)             |
 
 Unique items also show a poe.ninja price without a search. It does not account for rolls.
@@ -79,7 +81,7 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 - **Tier:** select a modifier's tier to only find items where that modifier is fractured. It turns gold, and is always needed. Modifiers that are fractured on the copied item start that way. Combined modifiers cannot be fractured.
 - **Needed:** sets how many of the included modifiers an item must have. Shown when there are two or more.
 - **Min and Max:** select a box, enter a number and press `Enter`. An empty box accepts any value. The overlay receives keyboard input until you finish.
-- **Item type**, such as **Sapphire Ring:** select it when the type itself is valuable. On by default for normal items.
+- **Item type**, such as **Sapphire Ring:** select it when the type itself is valuable. On by default for normal items, tablets, waystones and relics.
 - **Normal**, **Magic** or **Rare:** the item's own rarity. On by default, to find only items of the same rarity. Select it to find any rarity except unique, then select **Search**.
 - **Instant Buyout:** select it to change between instant buyout, in-person and both, then select **Search**. This applies to the current search only. The default is in **Settings**.
 - **Corrupted, mirrored, sanctified and fractured items:** excluded, unless the copied item is one. Corrupted, mirrored and sanctified items are compared only with others of the same kind.

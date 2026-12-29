@@ -85,7 +85,13 @@ pub struct Extras {
     pub currency: bool,
     pub stack: u32,
     pub gem_level: Option<u32>,
+    /// Of the trial that a Djinn Barya or Inscribed Ultimatum opens.
+    pub area_level: f64,
+    pub hint: Option<&'static str>,
 }
+
+/// What an Inscribed Ultimatum can say about its trial.
+pub(crate) const HINTS: [&str; 3] = ["Cowardly", "Deadly", "Victorious"];
 
 /// Lines the game adds for what was done to an item.
 pub(crate) const MARKS: [&str; 4] = ["Corrupted", "Twice Corrupted", "Mirrored", "Sanctified"];
@@ -279,10 +285,15 @@ pub fn parse_item(text: &str) -> Option<Item> {
             item.extras
                 .marks
                 .extend(MARKS.iter().filter(|mark| *mark == line));
+            if item.extras.area_level > 0.0 && !past_item_level {
+                let hint = HINTS.iter().find(|hint| *hint == line);
+                item.extras.hint = item.extras.hint.or(hint.copied());
+            }
             if let Some((name, value)) = line.split_once(": ") {
                 let value = value.replace(" (augmented)", "");
                 match name {
                     "Item Level" => item.extras.level = number(&value),
+                    "Area Level" => item.extras.area_level = number(&value),
                     "Stack Size" => item.extras.stack = market::stack(&value),
                     "Level" if !past_item_level => {
                         item.extras.gem_level = item.extras.gem_level.or(value.parse().ok());

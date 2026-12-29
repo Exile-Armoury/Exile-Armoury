@@ -21,8 +21,8 @@ pub fn currency_picture(name: &str) -> Option<&'static str> {
         .find_map(|(other, picture)| other.eq_ignore_ascii_case(name).then_some(picture))
 }
 
-/// The game's own name for the picture of an item type, or of a magic item with words around its type.
-pub fn type_picture(name: &str) -> Option<&'static str> {
+/// An item type and its picture, from its name or that of a magic item with words around its type.
+fn known_type(name: &str) -> Option<&'static (&'static str, &'static str)> {
     let exact = TYPES.iter().find(|(base, _)| *base == name);
     let inside = || {
         let gear = TYPES.iter().filter(|(_, file)| !file.contains("/Gems/"));
@@ -30,7 +30,17 @@ pub fn type_picture(name: &str) -> Option<&'static str> {
         gear.filter(|(base, _)| name.contains(base))
             .max_by_key(|(base, _)| base.len())
     };
-    exact.or_else(inside).map(|(_, file)| *file)
+    exact.or_else(inside)
+}
+
+/// The game's own name for the picture of an item type.
+pub fn type_picture(name: &str) -> Option<&'static str> {
+    known_type(name).map(|(_, file)| *file)
+}
+
+/// The type in an item's name, for what `mods::base_name` doesn't have, such as jewels and waystones.
+pub(crate) fn type_name(name: &str) -> Option<&'static str> {
+    known_type(name).map(|(name, _)| *name)
 }
 
 /// The same, from the address of a picture on the game's own server, which starts with it in Base64:
