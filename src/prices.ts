@@ -576,10 +576,10 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   answer.setAttribute("role", "status");
   const list = el("div", "table filters");
   const results = el("div");
-  const searchButton = el("button", "end", "Search") as HTMLButtonElement;
-  const browserButton = el("button", "", "Open in Browser") as HTMLButtonElement;
+  const searchButton = el("button", "", "Search") as HTMLButtonElement;
+  const browserButton = el("button", "end", "Open in Browser") as HTMLButtonElement;
   const actions = el("div", "actions");
-  actions.append(browserButton, searchButton);
+  actions.append(searchButton, browserButton);
 
   /** A box to type a minimum or maximum in. Empty accepts any. */
   function limit(filter: Filter, end: "min" | "max") {
