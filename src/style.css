@@ -183,6 +183,10 @@ nav {
   gap: 4px;
   padding: 0 8px 8px;
 }
+/* On a Mac, where the title bar isn't part of the page. */
+nav:first-child {
+  padding-top: 8px;
+}
 button {
   padding: 5px 12px;
   border: 1px solid var(--line);
@@ -715,6 +719,16 @@ select::picker-icon {
     0.7rem "Segoe Fluent Icons",
     "Segoe MDL2 Assets",
     sans-serif;
+}
+/* A Mac doesn't have that font, so the arrow is drawn. */
+:root[data-system="mac"] select::picker-icon {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px;
+  border: solid;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 /* The list is drawn like the tray menu, with the same space on both sides of its text.
    Keep this apart from the rule for select: the build drops it from a shared one. */

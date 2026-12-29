@@ -15,7 +15,7 @@ import {
 } from "./history";
 import { slotLabel } from "./item";
 import { explainKeywords } from "./keywords";
-import { $, attempt, say } from "./page";
+import { $, attempt, isMac, say } from "./page";
 import { hasPrice, type Listings } from "./prices";
 import { timeAgo } from "./time";
 
@@ -453,31 +453,38 @@ showLicenses.addEventListener("click", () =>
   }),
 );
 
-// The title bar is part of the page. It follows Microsoft's guidance for custom ones.
-const pressTitle = (button: string) => void invoke("title_button", { button });
-for (const button of document.querySelectorAll<HTMLElement>("[data-press]")) {
-  button.addEventListener("click", () => pressTitle(button.dataset.press!));
+/** In Windows the title bar is part of the page. It follows Microsoft's guidance for custom ones. */
+function startTitleBar() {
+  const pressTitle = (button: string) => void invoke("title_button", { button });
+  for (const button of document.querySelectorAll<HTMLElement>("[data-press]")) {
+    button.addEventListener("click", () => pressTitle(button.dataset.press!));
+  }
+  // Like every window's icon: one click opens the window's menu, two close it.
+  let iconClick = 0;
+  $("#app-icon").addEventListener("click", ({ detail }) => {
+    clearTimeout(iconClick);
+    if (detail > 1) pressTitle("close");
+    else iconClick = setTimeout(() => pressTitle("menu"), 300);
+  });
+  const maximize = $('[data-press="maximize"]');
+  async function placeMaximize() {
+    const { x, y, width, height } = maximize.getBoundingClientRect();
+    const maximized = await invoke<boolean>("place_maximize_button", { x, y, width, height });
+    maximize.textContent = maximized ? "\uE923" : "\uE922";
+    maximize.title = maximize.ariaLabel = maximized ? "Restore" : "Maximize";
+  }
+  addEventListener("resize", () => void placeMaximize());
+  void placeMaximize();
+  // An invisible window over the button gets the pointer instead, for snap layouts.
+  void self.listen<string>("maximize-state", ({ payload }) => (maximize.dataset.state = payload));
 }
-// Like every window's icon: one click opens the window's menu, two close it.
-let iconClick = 0;
-$("#app-icon").addEventListener("click", ({ detail }) => {
-  clearTimeout(iconClick);
-  if (detail > 1) pressTitle("close");
-  else iconClick = setTimeout(() => pressTitle("menu"), 300);
-});
-const maximize = $('[data-press="maximize"]');
-async function placeMaximize() {
-  const { x, y, width, height } = maximize.getBoundingClientRect();
-  const maximized = await invoke<boolean>("place_maximize_button", { x, y, width, height });
-  maximize.textContent = maximized ? "\uE923" : "\uE922";
-  maximize.title = maximize.ariaLabel = maximized ? "Restore" : "Maximize";
-}
-addEventListener("resize", () => void placeMaximize());
-void placeMaximize();
 
 const self = getCurrentWebviewWindow();
-// An invisible window over the button gets the pointer instead, for snap layouts.
-void self.listen<string>("maximize-state", ({ payload }) => (maximize.dataset.state = payload));
+if (isMac) {
+  document.documentElement.dataset.system = "mac";
+  $("#titlebar").remove(); // its window has the system's own
+  for (const text of document.querySelectorAll<HTMLElement>("[data-mac]")) text.textContent = text.dataset.mac!;
+} else startTitleBar();
 // The window's own focus: it can be in front without its page having the keyboard.
 void self.onFocusChanged(({ payload }) => {
   document.body.classList.toggle("inactive", !payload);

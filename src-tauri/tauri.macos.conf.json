@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Exile Armoury",
+        "url": "index.html",
+        "width": 480,
+        "height": 760,
+        "minWidth": 360,
+        "minHeight": 400,
+        "decorations": true,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "popup",
+        "title": "Exile Armoury popup",
+        "url": "popup.html",
+        "width": 400,
+        "height": 200,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false,
+        "acceptFirstMouse": true,
+        "backgroundThrottling": "disabled"
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["app"]
+  }
+}

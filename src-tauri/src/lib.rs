@@ -3,15 +3,26 @@ mod characters;
 mod data;
 mod history;
 mod import;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+mod menubar;
 mod ninja;
 mod pictures;
 mod prices;
 mod settings;
+#[cfg(windows)]
 mod titlebar;
 mod updates;
+#[cfg(windows)]
 mod windows;
 
-// Everything that differs between systems.
+// Everything that differs between systems. Both have the same functions.
+#[cfg(target_os = "macos")]
+use macos as system;
+#[cfg(target_os = "macos")]
+use menubar::build_tray;
+#[cfg(windows)]
 use windows as system;
 
 use armoury_core::{Build, Report};
@@ -23,6 +34,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+#[cfg(windows)]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
@@ -61,6 +73,7 @@ struct App {
     /// Goes up when a popup opens or closes, so an old one can't close a newer one.
     popup_id: AtomicU64,
     /// Where the tray menu was asked for.
+    #[cfg(windows)]
     menu_at: Mutex<(i32, i32)>,
     /// The window that had the keyboard before the player typed in the overlay.
     keyboard_from: Mutex<isize>,
@@ -625,6 +638,7 @@ fn resize_popup(app: AppHandle, state: State<App>, id: u64, width: f64, height: 
 }
 
 /// Its menu is a page of its own, because Windows' classic menus look out of place in Windows 11.
+#[cfg(windows)]
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let icon = app.default_window_icon().expect("the app has an icon");
     TrayIconBuilder::with_id("tray")
@@ -654,6 +668,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
 #[tauri::command]
 fn place_menu(app: AppHandle, state: State<App>, width: f64, height: f64, edge: f64) {
     system::show_menu(&app, *state.menu_at.lock().unwrap(), width, height, edge);
@@ -738,6 +753,7 @@ pub fn run() {
         synced: Mutex::default(),
         cursor: Mutex::new((0, 0)),
         popup_id: AtomicU64::new(0),
+        #[cfg(windows)]
         menu_at: Mutex::default(),
         keyboard_from: Mutex::new(0),
         update: Mutex::default(),
@@ -747,9 +763,10 @@ pub fn run() {
     }
     reload_build(&state);
 
-    tauri::Builder::default()
-        .manage(state)
-        .manage(titlebar::SnapArea::default())
+    let builder = tauri::Builder::default().manage(state);
+    #[cfg(windows)]
+    let builder = builder.manage(titlebar::SnapArea::default());
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             open_main(app)
         }))
@@ -773,11 +790,14 @@ pub fn run() {
             equip,
             unequip,
             use_build_item,
+            #[cfg(windows)]
             place_menu,
             close_menu,
             choose_in_menu,
             choose_mode,
+            #[cfg(windows)]
             titlebar::title_button,
+            #[cfg(windows)]
             titlebar::place_maximize_button,
             place_popup,
             resize_popup,
@@ -828,6 +848,13 @@ pub fn run() {
                 }
             }
         })
-        .run(context)
-        .expect("error while running Exile Armoury");
+        .build(context)
+        .expect("error while running Exile Armoury")
+        .run(|_app, _event| {
+            // A click on the Dock icon.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                open_main(_app);
+            }
+        });
 }

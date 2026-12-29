@@ -4,6 +4,7 @@ import { el } from "./dom";
 
 export const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const message = $("#message");
+export const isMac = navigator.userAgent.includes("Macintosh");
 
 export function say(text: string, isError = false, place = message) {
   place.textContent = text;

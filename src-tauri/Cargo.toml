@@ -29,6 +29,8 @@ tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 # native-tls uses Windows' own encryption, which keeps the app small.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
@@ -38,6 +40,32 @@ windows-sys = { version = "0.101", features = [
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
+] }
+
+# Apple's own windows, clipboard and apps. Tauri uses the same versions, so they add nothing to the app.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "libc",
+  "NSApplication",
+  "NSColor",
+  "NSEvent",
+  "NSGraphics",
+  "NSPanel",
+  "NSPasteboard",
+  "NSResponder",
+  "NSRunningApplication",
+  "NSScreen",
+  "NSView",
+  "NSWindow",
+  "NSWorkspace",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSGeometry",
+  "NSString",
 ] }
 
 [profile.release]
