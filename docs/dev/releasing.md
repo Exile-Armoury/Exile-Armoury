@@ -14,7 +14,7 @@
 3. Review the lines under `## Unreleased` together, not one by one. None may contradict or repeat another, the last releases or `docs/guide.md`, or describe something that was changed again or that players would not notice. Show the maintainer the old and new wording of any change.
 4. In `CHANGELOG.md`, rename `## Unreleased` to the version. The release fails without a part for it.
 5. Review `AGENTS.md` and `docs/dev/` for anything out of date.
-6. Commit, and open a pull request from `next-release` into `main`, which only accepts tested code. Once the maintainer agrees, merge it with a merge commit, and push a matching tag such as `v0.7.0`. A published release can't be changed: fixing one takes a new version.
+6. Commit steps 2 to 5 on a short branch, and squash it into `main` through a pull request, as `AGENTS.md` describes. Once the maintainer agrees to release, tag that commit on `main`, such as `v0.7.0`, and push the tag. A published release can't be changed: fixing one takes a new version.
 7. Compare the sizes of the Windows installer and the Mac app with the last release's. If one grew by more than 10%, find out why and tell the maintainer. In 0.6.2 the installer was 3.6 MB.
 
 GitHub then updates the trade site's lists once, and runs the tests and builds and signs the app on Windows and macOS. It collects everything in a draft release, and publishes it only when both are ready. Installed copies read its `latest.json`.

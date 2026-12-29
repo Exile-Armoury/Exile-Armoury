@@ -1,10 +1,13 @@
 # Agent Rules: Exile Armoury
 
-A Windows desktop toolkit for Path of Exile 2: Tauri 2, Rust, and plain TypeScript with Vite. These rules are for every AI assistant. `CLAUDE.md` only points here.
+A desktop toolkit for Path of Exile 2, on Windows and macOS: Tauri 2, Rust, and plain TypeScript with Vite. These rules are for every AI assistant. `CLAUDE.md` only points here.
 
 ## Starting out
 
-- Work on the release branch (now `next-release`). Check `git status` and `git log` first: another assistant may have left work there.
+- `main` is the only long-lived branch, and always ready to release. Work on a short branch from the newest `main`, with one change in each. Check `git status`, `git log` and the open pull requests first: another assistant may have left work there.
+- Open a pull request, and squash it into `main` once its tests pass and the maintainer agrees. Its title becomes the commit, so write it as one. Then delete the branch.
+- Keep an unfinished feature switched off in `main`, instead of on a long branch.
+- `prices.yml` runs from `main`, so a change to it or to `scripts/prices.mjs` goes live once merged.
 - What the next assistant needs to know belongs in this repo, not only in one assistant's memory. Private notes don't: the repo is public.
 
 ## Read first
@@ -67,8 +70,8 @@ Run only what the change needs, and save full runs for a finished batch.
 - Item rules: `npm test`
 - Saved data or other Rust code: `npm run test:rust`
 - Windows, settings, item views or price checks: `npm run test:app`. It runs the real app offline, in a hidden session that leaves the screen, focus and clipboard alone
-- Focus, Esc or the tray menu: `npm run test:focus`. It takes over the mouse and keyboard, so ask first. GitHub runs it on every push
-- The macOS version: `npm run test:mac`, on a Mac. It takes over the screen, mouse and keyboard, so ask first. GitHub runs it on every push
+- Focus, Esc or the tray menu: `npm run test:focus`. It takes over the mouse and keyboard, so ask first. GitHub runs it for every pull request
+- The macOS version: `npm run test:mac`, on a Mac. It takes over the screen, mouse and keyboard, so ask first. GitHub runs it for every pull request
 - Styles: look at the screen too
 - To run the app: `npm run tauri dev`
 
