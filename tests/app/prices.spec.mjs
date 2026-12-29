@@ -6,12 +6,15 @@ import {
   currency,
   fracturedBoots,
   hybrid,
+  jewel,
   normalBelt,
   ring,
   rolledUnique,
   towerShield,
   twoLines,
+  ultimatum,
   unique,
+  waystone,
 } from "./items.mjs";
 
 test.use({ settings: { league: "Test League", account: "Me#1234" } });
@@ -448,6 +451,43 @@ test("a tower shield can be searched for by its base", async ({ app: { overlay }
   await overlay.getByRole("button", { name: "Search", exact: true }).click();
   await expect.poll(() => sites.queries.length).toBe(2);
   expect(sites.queries[1].type).toBe("Stone Tower Shield");
+});
+
+test("a magic jewel can be searched for by its modifiers", async ({ app: { overlay }, sites }) => {
+  await searchFor(overlay, jewel);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  await expect(overlay.locator(".prices")).not.toContainText("poe.ninja");
+  const [query] = sites.queries;
+  expect(query.filters.type_filters.filters.category.option).toBe("jewel");
+  expect(query.type).toBeUndefined();
+  expect(query.stats[0].filters).toContainEqual({ id: "explicit.stat_4188894176", value: { min: 9 } });
+});
+
+test("a waystone is searched for by its tier", async ({ app: { overlay }, sites }) => {
+  await searchFor(overlay, waystone);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  await expect(overlay.getByLabel("Monsters have 16% increased Accuracy Rating", { exact: true })).not.toBeChecked();
+  const base = overlay.getByRole("button", { name: "Base: Waystone (Tier 1)", exact: true });
+  await expect(base).toHaveAttribute("aria-pressed", "true");
+  expect(sites.queries[0].type).toBe("Waystone (Tier 1)");
+  expect(sites.queries[0].stats[0].filters).toEqual([]);
+});
+
+test("a trial is searched for by its area level and hint", async ({ app: { overlay }, sites }) => {
+  await searchFor(overlay, ultimatum);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  await expect(overlay.getByLabel("Minimum: Area Level")).toHaveValue("80");
+  const hint = overlay.getByRole("button", { name: "Hint: Deadly", exact: true });
+  await expect(hint).toHaveText("Deadly");
+  await expect(hint).toHaveAttribute("aria-pressed", "true");
+  await hint.click();
+  await overlay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect.poll(() => sites.queries.length).toBe(2);
+  const [before, after] = sites.queries;
+  expect(before.type).toBe("Inscribed Ultimatum");
+  expect(before.filters.misc_filters.filters.area_level).toEqual({ min: 80 });
+  expect(before.filters.map_filters.filters.ultimatum_hint.option).toBe("Deadly");
+  expect(after.filters.map_filters).toBeUndefined();
 });
 
 test("modifiers with two lines or a choice can be searched for", async ({ app: { overlay }, sites }) => {

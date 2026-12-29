@@ -2,8 +2,9 @@
 
 use crate::item::{number, parse_item, Item, Kind, Modifier, Rarity};
 use crate::mods::base_name;
+use crate::pictures::type_name;
 use base64::{engine::general_purpose::URL_SAFE, Engine};
-use regex::Regex;
+use regex::{Captures, Regex};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -15,8 +16,14 @@ struct Stat {
     id: &'static str,
     text: &'static str,
     shape: String,
+    /// The text with a number for "an additional", which the site can also search for by number.
+    counted: String,
+    /// The shape of that, whether singular or plural.
+    loose: String,
     /// Changes the item's own armour, damage and so on.
     local: bool,
+    /// The only item classes that have it, by how their names end.
+    only: Option<&'static str>,
 }
 
 /// Every modifier the trade site can search for: its id and text.
@@ -33,12 +40,33 @@ static STATS: LazyLock<Vec<Stat>> = LazyLock::new(|| {
         .filter(|(id, _)| id.starts_with("explicit.") || id.starts_with("implicit."))
         .map(|(id, text)| {
             // Which of the two an item has isn't always clear from its text.
-            let plain = text.trim_end_matches(" (Local)");
+            let mut plain = text.trim_end_matches(" (Local)");
+            let local = plain != text;
+            let mut only = None;
+            for (note, class) in [
+                (" (Charm)", "Charms"),
+                (" (Flask)", "Flasks"),
+                (" (Jewel)", "Jewels"),
+            ] {
+                // Those without a number are marks, such as "Forgemark (Jewel)".
+                if let Some(text) = plain.strip_suffix(note).filter(|t| t.contains('#')) {
+                    (plain, only) = (text, Some(class));
+                }
+            }
+            let one = !plain.contains('#') && plain.matches("an additional").count() == 1;
+            let counted = if one {
+                plain.replace("an additional", "# additional")
+            } else {
+                plain.to_string()
+            };
             Stat {
                 id,
                 text: plain,
                 shape: shape(plain),
-                local: plain != text,
+                loose: loose(&counted),
+                counted,
+                local,
+                only,
             }
         })
         .collect()
@@ -74,10 +102,49 @@ re!(
     r"(?i)^(adds \d+ to \d+ \w+ damage|\d+% increased (physical damage|attack speed))$"
 );
 
+re!(LOWERS, r"(\d%) (reduced|less|slower)\b");
+re!(RAISES, r"(#%) (increased|more|faster)\b");
+
+/// The opposite of a modifier that lowers something: "15% increased" for "15% reduced". The site
+/// lists most of them only that way, and has "15% reduced" as -15.
+fn raised(text: &str) -> Option<String> {
+    let opposite = |c: &Captures| {
+        let word = match &c[2] {
+            "less" => "more",
+            "slower" => "faster",
+            _ => "increased",
+        };
+        format!("{} {word}", &c[1])
+    };
+    // With several, which of them the site turns around isn't certain.
+    (LOWERS.find_iter(text).count() == 1).then(|| LOWERS.replace(text, opposite).into_owned())
+}
+
+/// The site's text the way the item has it, the other way around from `raised`.
+fn lowered(site: &str) -> String {
+    let opposite = |c: &Captures| {
+        let word = match &c[2] {
+            "more" => "less",
+            "faster" => "slower",
+            _ => "reduced",
+        };
+        format!("{} {word}", &c[1])
+    };
+    RAISES.replace(site, opposite).into_owned()
+}
+
 /// The text with its numbers taken out, to match modifiers whatever they rolled.
 fn shape(text: &str) -> String {
     let words: Vec<_> = text.split_whitespace().collect();
     NUMBER.replace_all(&words.join(" "), "#").to_lowercase()
+}
+
+/// The shape without the endings that make a word plural. The site only has "+1 Cooldown Use", and
+/// the game writes "+2 Cooldown Uses".
+fn loose(text: &str) -> String {
+    let shape = shape(text);
+    let words = shape.split(' ').map(|w| w.trim_end_matches(['e', 's']));
+    words.collect::<Vec<_>>().join(" ")
 }
 
 /// The ids of the modifiers that a price check can use for this kind.
@@ -184,7 +251,9 @@ fn tier_of(m: &Modifier, value: impl Fn(&str) -> Option<f64>) -> Option<(f64, f6
     // Some tiers are one number, such as movement speed.
     let ranged = ranged.or(m.tier.map(|_| &m.text))?;
     let end = |which| value(&RANGED.replace_all(ranged, which));
-    Some((end("$1")?, end("$2")?))
+    let (first, last) = (end("$1")?, end("$2")?);
+    // The game writes some the other way around: "26(30-25)% less Cooldown Recovery Rate".
+    Some((first.min(last), first.max(last)))
 }
 
 /// What a modifier adds to total elemental resistance, if that is all it does.
@@ -209,6 +278,10 @@ fn elemental_resistance(text: &str) -> Option<f64> {
 /// The site's name for a kind of item. Not all of them: others are searched for by type.
 fn category(class: &str) -> Option<&'static str> {
     Some(match class {
+        "Jewels" => "jewel",
+        "Tablet" => "map.tablet",
+        "Waystones" => "map.waystone",
+        "Relics" => "sanctum.relic",
         "Rings" => "accessory.ring",
         "Amulets" => "accessory.amulet",
         "Belts" => "accessory.belt",
@@ -246,6 +319,16 @@ fn category(class: &str) -> Option<&'static str> {
     })
 }
 
+/// Whether the type matters more than any modifier, such as the tier of a waystone.
+fn priced_by_type(class: &str) -> bool {
+    matches!(class, "Tablet" | "Waystones" | "Relics")
+}
+
+/// Buyers look for a waystone's tier. Its modifiers only make the map harder.
+fn is_waystone(item: &Item) -> bool {
+    item.class == "Waystones"
+}
+
 /// Which part of a search a filter belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Place {
@@ -259,6 +342,9 @@ enum Place {
     Base,
     /// The same rarity, instead of any but unique.
     Rarity,
+    AreaLevel,
+    /// What an Inscribed Ultimatum says about its trial.
+    Hint(&'static str),
 }
 
 /// The tier of a modifier that a filter covers.
@@ -327,6 +413,10 @@ pub struct Filter {
     /// The ids of the modifiers a sum adds up. Empty if one of them isn't certain.
     #[serde(skip)]
     parts: Vec<&'static str>,
+    /// The site has it as its opposite, below zero. The numbers here are the item's own: a minimum
+    /// of 15 for "15% reduced" is a maximum of -15 there.
+    #[serde(skip)]
+    negative: bool,
     /// Its id once it is the sum of several modifiers.
     #[serde(skip)]
     total_id: Option<&'static str>,
@@ -392,6 +482,9 @@ pub struct Search {
     category: Option<&'static str>,
     #[serde(skip)]
     unique: bool,
+    /// The game doesn't give it a rarity, so the search doesn't either.
+    #[serde(skip)]
+    no_rarity: bool,
     /// An unidentified unique the player named is worth what identified ones cost.
     #[serde(skip)]
     identified: bool,
@@ -426,6 +519,7 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         fractured: None,
         fracture: vec![],
         parts: vec![],
+        negative: false,
         total_id: None,
         place: Place::Stat,
         ids,
@@ -479,7 +573,9 @@ fn modifiers(item: &Item) -> Vec<Filter> {
     let mut add = |new: Filter, site: &str| {
         // A fractured one stays on its own, to search for it as fractured.
         let apart = |f: &Filter| f.fractured == Some(true);
-        let alike = |f: &&mut Filter| f.ids == new.ids && !apart(f) && !apart(&new);
+        let alike = |f: &&mut Filter| {
+            f.ids == new.ids && f.negative == new.negative && !apart(f) && !apart(&new)
+        };
         let Some(same) = found.iter_mut().find(alike) else {
             found.push(new);
             return;
@@ -504,6 +600,7 @@ fn modifiers(item: &Item) -> Vec<Filter> {
             parts.dedup();
         }
         *same = Filter {
+            negative: same.negative,
             total_id: pseudo(site),
             levels,
             parts,
@@ -539,12 +636,33 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 continue;
             }
         }
-        let wanted = shape(&m.text);
-        let mut same: Vec<_> = STATS
-            .iter()
-            .filter(|s| s.id.starts_with(from) && s.shape == wanted)
-            .filter_map(|s| Some((s, rolled(&m.text, s.text)?)))
-            .collect();
+        let fits = |s: &&Stat| {
+            s.id.starts_with(from) && s.only.is_none_or(|class| item.class.ends_with(class))
+        };
+        let known = |text: &str| -> Vec<_> {
+            let wanted = shape(text);
+            let exact = STATS.iter().filter(fits).filter(|s| s.shape == wanted);
+            let exact = exact.filter_map(|s| Some((s, rolled(text, s.text)?)));
+            let exact: Vec<_> = exact.collect();
+            if !exact.is_empty() {
+                return exact;
+            }
+            let wanted = loose(text);
+            let close = STATS.iter().filter(fits).filter(|s| s.loose == wanted);
+            close
+                .filter_map(|s| Some((s, rolled(text, &s.counted)?)))
+                .collect()
+        };
+        let mut same = known(&m.text);
+        let mut negative = false;
+        if let Some(text) = raised(&m.text).filter(|_| same.is_empty()) {
+            same = known(&text);
+            // Only the number that is turned around can be a limit.
+            same.retain(|(s, _)| {
+                s.counted.matches('#').count() == 1 && RAISES.is_match(&s.counted)
+            });
+            negative = true;
+        }
         // Fewer ids matter: the site refuses a search that is too complex.
         if in_total(item, m) && same.iter().any(|(s, _)| s.local) {
             same.retain(|(s, _)| s.local);
@@ -557,9 +675,15 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 .collect();
             let fractured = (!fracture.is_empty()).then_some(m.fractured);
             // The numbers on different lines have nothing to do with each other.
-            let one = !m.text.contains('\n') || stat.text.matches('#').count() == 1;
+            let one = !m.text.contains('\n') || stat.counted.matches('#').count() == 1;
+            // With "an additional", there is no number to compare.
+            let site = if stat.shape == shape(&m.text) {
+                stat.text
+            } else {
+                &stat.counted
+            };
             let new = Filter {
-                tier: tier_of(m, |text| rolled(text, stat.text).flatten()).filter(|_| one),
+                tier: tier_of(m, |text| rolled(text, site).flatten()).filter(|_| one),
                 levels: levels([m]),
                 kind: m.kind,
                 on: fractured == Some(true)
@@ -570,9 +694,14 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 fractured,
                 fracture,
                 parts: if ids.len() == 1 { ids.clone() } else { vec![] },
+                negative,
                 ..filter(&m.text, value.filter(|_| one), ids)
             };
-            add(new, stat.text);
+            if negative {
+                add(new, &lowered(site));
+            } else {
+                add(new, site);
+            }
         }
     }
     for sum in &mut found {
@@ -650,7 +779,8 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
     if extras.level > 0.0 {
         // It only matters for crafting, which is what normal items are for.
         let level = Some(extras.level);
-        found.push(option("Item Level", level, normal, Place::Type, "ilvl"));
+        let on = normal && !is_waystone(item);
+        found.push(option("Item Level", level, on, Place::Type, "ilvl"));
     }
     if quality > 0.0 {
         let quality = Some(quality);
@@ -665,7 +795,7 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
         found.push(option(
             &format!("Base: {base}"),
             None,
-            normal,
+            normal || priced_by_type(&item.class),
             Place::Base,
             "",
         ));
@@ -699,17 +829,44 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
 }
 
 impl Search {
+    /// For what opens a trial, such as a Djinn Barya. The game calls its rarity "Currency", but it is
+    /// worth more at a higher level, so it has no going price.
+    fn trial(item: &Item) -> Option<Self> {
+        let extras = &item.extras;
+        let level = Some(extras.area_level).filter(|level| *level > 0.0)?;
+        let place = Place::AreaLevel;
+        let mut filters = vec![option("Area Level", Some(level), true, place, "area_level")];
+        if let Some(hint) = extras.hint {
+            let (text, place) = (format!("Hint: {hint}"), Place::Hint(hint));
+            filters.push(option(&text, None, true, place, "ultimatum_hint"));
+        }
+        Some(Self {
+            filters,
+            need: 0,
+            listings: Listings::default(),
+            same_modifiers: false,
+            without: vec![],
+            name: None,
+            base: Some(item.name.clone()),
+            category: None,
+            unique: false,
+            no_rarity: true,
+            identified: false,
+        })
+    }
+
     /// `None` if there is no useful search for it.
     pub(crate) fn new(item: &Item) -> Option<Self> {
         if item.extras.currency {
-            return None;
+            return Self::trial(item);
         }
         let unique = item.rarity == Rarity::Unique;
         let (name, last) = match item.name.split_once(", ") {
             Some((name, base)) => (Some(name), Some(base)),
             None => (None, None),
         };
-        let base = last.or_else(|| base_name(&item.name));
+        let other = || self::category(&item.class).and_then(|_| type_name(&item.name));
+        let base = last.or_else(|| base_name(&item.name)).or_else(other);
         let mut filters = modifiers(item);
         let count = filters.len();
         // Rolls matter more than the exact type, unless there aren't any.
@@ -717,13 +874,14 @@ impl Search {
         if category.is_none() && base.is_none() {
             return None;
         }
-        if unique {
+        let by_name = unique || is_waystone(item);
+        if by_name {
             // Every one has the lowest rolls, so it is priced by its name until a roll is chosen.
             filters.iter_mut().for_each(|f| f.on = false);
         }
         let mut totals: Vec<_> = totals(item).collect();
         let nothing = |filters: &[Filter]| !filters.iter().any(|f| f.on);
-        if !unique && nothing(&filters) {
+        if !by_name && nothing(&filters) {
             // What few look for is better than nothing. If all it has is armour, that is what counts.
             let own = |f: &Filter| {
                 let same = |m: &Modifier| shape(&m.text) == shape(&f.text);
@@ -761,6 +919,7 @@ impl Search {
             base: base.map(str::to_string),
             category,
             unique,
+            no_rarity: false,
             identified: unique && item.unidentified && name.is_some(),
         };
         let has_tiers = matches!(item.rarity, Rarity::Magic | Rarity::Rare);
@@ -797,6 +956,9 @@ impl Search {
     pub fn query(&self) -> Value {
         let rarity = if self.unique { "unique" } else { "nonunique" };
         let mut kind = json!({ "rarity": { "option": rarity } });
+        if self.no_rarity {
+            kind = json!({});
+        }
         if let Some(category) = self.category {
             kind["category"] = json!({ "option": category });
         }
@@ -843,7 +1005,13 @@ impl Search {
         let mut same_base = self.category.is_none();
         for filter in self.filters.iter().filter(|f| f.on) {
             let mut range = json!({});
-            for (end, value) in [("min", filter.min), ("max", filter.max)] {
+            let (mut min, mut max) = (filter.min, filter.max);
+            if filter.negative {
+                let opposite = |value: f64| 0.0 - value;
+                // Without a limit, zero still leaves out items that have more of it instead.
+                (min, max) = (max.map(opposite), Some(min.map_or(0.0, opposite)));
+            }
+            for (end, value) in [("min", min), ("max", max)] {
                 if let Some(value) = value {
                     range[end] = json!(value);
                 }
@@ -888,8 +1056,13 @@ impl Search {
                         range = json!({ "option": yes.to_string() });
                         "misc_filters"
                     }
+                    Place::Hint(hint) => {
+                        range = json!({ "option": hint });
+                        "map_filters"
+                    }
                     // Any armour or DPS is the same as not asking.
                     _ if any => continue,
+                    Place::AreaLevel => "misc_filters",
                     Place::Equipment => "equipment_filters",
                     Place::Type => "type_filters",
                 };
@@ -1115,8 +1288,20 @@ mod tests {
             has("status", listings.status());
         }
         has("collapse", "true");
-        for id in ["ilvl", "quality", "ar", "ev", "es", "dps", "rune_sockets"] {
+        for id in [
+            "ilvl",
+            "quality",
+            "ar",
+            "ev",
+            "es",
+            "dps",
+            "rune_sockets",
+            "area_level",
+        ] {
             has(id, "");
+        }
+        for hint in crate::item::HINTS {
+            has("ultimatum_hint", hint);
         }
         for id in [
             "corrupted",
@@ -1155,6 +1340,155 @@ mod tests {
             let button = search.filters.iter_mut().find(|f| f.text == name).unwrap();
             button.on = true;
             assert_eq!(search.query()["type"], base);
+        }
+    }
+
+    /// All copied from the game.
+    #[test]
+    fn jewels_and_what_opens_maps_can_be_searched_for() {
+        let jewel = "Item Class: Jewels\nRarity: Magic\nPerforating Emerald of Alacrity\n--------\nItem Level: 79\n--------\n{ Prefix Modifier \"Perforating\" (Tier: 1) — Damage, Attack }\n9(9-12)% increased Damage with Bows\n{ Suffix Modifier \"of Alacrity\" (Tier: 1) — Attack, Speed }\n3(2-4)% increased Attack Speed\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.";
+        let unidentified = "Item Class: Jewels\nRarity: Rare\nEmerald\n--------\nItem Level: 81\n--------\nUnidentified\n--------\nPlace into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.";
+        let tablet = "Item Class: Tablet\nRarity: Magic\nElevated Irradiated Tablet of Strongboxes\n--------\nItem Level: 79\n--------\n{ Implicit Modifier }\nAdds Irradiated to a Map\n10 uses remaining\n--------\n{ Prefix Modifier \"Elevated\" (Tier: 1) }\n16(12-18)% increased Experience gain in Map\n{ Suffix Modifier \"of Strongboxes\" (Tier: 1) }\nMap has 77(70-100)% increased chance to contain Strongboxes\n--------\nCan be used in a personal Map Device to add modifiers to a Map.";
+        let normal_tablet = "Item Class: Tablet\nRarity: Normal\nIrradiated Tablet\n--------\nItem Level: 75\n--------\n{ Implicit Modifier }\nAdds Irradiated to a Map\n10 uses remaining\n--------\nCan be used in a personal Map Device to add modifiers to a Map.";
+        let relic = "Item Class: Relics\nRarity: Magic\nReinforced Urn Relic of Dampening\n--------\nItem Level: 22\n--------\n{ Prefix Modifier \"Reinforced\" (Tier: 4) }\n28(20-29)% increased Armour, Evasion and Energy Shield\n{ Suffix Modifier \"of Dampening\" (Tier: 4) }\nMonsters have 5(5-6)% chance to drop double Sacred Water\n--------\nPlace this item on the Relic Altar at the start of the Trial of the Sekhemas";
+        for (text, category, base, on) in [
+            (jewel, Some("jewel"), None, 2),
+            (unidentified, None, Some("Emerald"), 0),
+            (tablet, Some("map.tablet"), Some("Irradiated Tablet"), 2),
+            (normal_tablet, None, Some("Irradiated Tablet"), 0),
+            (relic, Some("sanctum.relic"), Some("Urn Relic"), 1),
+        ] {
+            let search = Search::of(text).unwrap();
+            let query = search.query();
+            let kind = &query["filters"]["type_filters"]["filters"]["category"];
+            assert_eq!(kind["option"].as_str(), category, "{text}");
+            assert_eq!(query["type"].as_str(), base, "{text}");
+            let counted = search.filters.iter().filter(|f| f.is_counted());
+            assert_eq!(counted.count(), on, "{text}");
+        }
+    }
+
+    #[test]
+    fn reduced_modifiers_are_searched_as_negative_increased_ones() {
+        let gloves = |mods: &str| {
+            let text = format!("Item Class: Gloves\nRarity: Rare\nTest Grip\nSpined Bracers\n--------\nItem Level: 80\n--------\n{mods}");
+            Search::of(&text).unwrap()
+        };
+        let stats = |search: &Search| search.query()["stats"][0]["filters"].clone();
+        let one =
+            "{ Suffix Modifier \"of Test\" (Tier: 2) }\n40(36-45)% reduced Poison Duration on you";
+        let id = "explicit.stat_3301100256";
+        let mut search = gloves(one);
+        // Shown the way the item has it.
+        let filter = &search.filters[0];
+        assert_eq!(filter.text, "40% reduced Poison Duration on you");
+        assert_eq!((filter.value, filter.min), (Some(40.0), Some(36.0)));
+        assert_eq!(filter.tier, Some((36.0, 45.0)));
+        assert_eq!(
+            stats(&search),
+            json!([{ "id": id, "value": { "max": -36.0 } }])
+        );
+        search.filters[0].max = Some(45.0);
+        let both = json!([{ "id": id, "value": { "min": -45.0, "max": -36.0 } }]);
+        assert_eq!(stats(&search), both);
+        (search.filters[0].min, search.filters[0].max) = (None, None);
+        assert_eq!(
+            stats(&search),
+            json!([{ "id": id, "value": { "max": 0.0 } }])
+        );
+
+        let two = gloves(&format!("{one}\n{one}"));
+        assert_eq!(two.filters[0].text, "80% reduced Poison Duration on you");
+        assert_eq!(stats(&two)[0]["value"], json!({ "max": -72.0 }));
+
+        // Copied from the game, which starts these with the highest.
+        let waystone = "Item Class: Waystones\nRarity: Rare\nFungus Compass\nWaystone (Tier 15)\n--------\nItem Level: 81\n--------\n{ Suffix Modifier \"of Fatigue\" (Tier: 1) }\nPlayers have 26(30-25)% less Cooldown Recovery Rate\n{ Suffix Modifier \"of Hexwarding\" (Tier: 1) }\n47(50-40)% less effect of Curses on Monsters";
+        let found = Search::of(waystone).unwrap().filters;
+        let ends: Vec<_> = found[..2].iter().map(|f| (f.min, f.tier)).collect();
+        let expected = [(25.0, 30.0), (40.0, 50.0)].map(|tier| (Some(tier.0), Some(tier)));
+        assert_eq!(ends, expected);
+
+        // The site has some of them as they are.
+        let same = gloves("20% reduced Charm Charges used");
+        assert_eq!(stats(&same)[0]["id"], "explicit.stat_1570770415");
+        assert_eq!(stats(&same)[0]["value"]["min"], 18.0);
+    }
+
+    /// All copied from the game.
+    #[test]
+    fn modifiers_the_site_words_differently_are_searched_for() {
+        let find = |text: &str, wanted: &str| {
+            let found = Search::of(text).unwrap();
+            let mut found = found.filters.into_iter();
+            let f = found.find(|f| f.text.contains(wanted)).expect(wanted);
+            (f.ids, f.value, f.tier, f.negative)
+        };
+        let bonemeld = "Item Class: Amulets\nRarity: Unique\nBonemeld\nGold Amulet\n--------\nRequires: Level 45\n--------\nItem Level: 79\n--------\n{ Unique Modifier — Minion }\nMinions Revive 48(50-30)% slower\n--------\nBefore you stands a horde";
+        let faster = vec!["explicit.stat_2639966148"];
+        let expected = (faster, Some(48.0), Some((30.0, 50.0)), true);
+        assert_eq!(find(bonemeld, "slower"), expected);
+
+        let crossbow = "Item Class: Crossbows\nRarity: Rare\nVictory Core\nInfernal Crossbow\n--------\nPhysical Damage: 18-106\nAttacks per Second: 1.50\n--------\nItem Level: 86\n--------\n{ Suffix Modifier \"of Bursting\" (Tier: 1) — Attack }\nLoads 2 additional bolts\n{ Suffix Modifier \"of Ordnance\" (Tier: 2) }\nGrenade Skills have +2 Cooldown Uses";
+        let two = |id| (vec![id], Some(2.0), Some((2.0, 2.0)), false);
+        let bolts = two("explicit.stat_1967051901");
+        assert_eq!(find(crossbow, "bolts"), bolts);
+        let uses = two("explicit.stat_2250681686");
+        assert_eq!(find(crossbow, "Cooldown Uses"), uses);
+
+        let charm = "Item Class: Charms\nRarity: Magic\nAnalyst's Sapphire Charm of the Endless\n--------\nLasts 4.90 (augmented) Seconds\nConsumes 20 of 40 Charges on use\n--------\nItem Level: 49\n--------\n{ Prefix Modifier \"Analyst's\" (Tier: 4) — Charm }\n23(21-25)% increased Duration\n{ Suffix Modifier \"of the Endless\" (Tier: 4) }\n41(39-46)% increased Charges gained";
+        let charms = vec!["explicit.stat_2541588185"];
+        let expected = (charms, Some(23.0), Some((21.0, 25.0)), false);
+        assert_eq!(find(charm, "Duration"), expected);
+        // Flasks have their own.
+        let flask = charm.replace("Item Class: Charms", "Item Class: Life Flasks");
+        assert_eq!(find(&flask, "Duration").0, ["explicit.stat_1256719186"]);
+    }
+
+    /// Both copied from the game.
+    #[test]
+    fn trials_are_searched_by_area_level() {
+        let barya = "Item Class: Trial Coins\nRarity: Currency\nDjinn Barya\n--------\nArea Level: 79\nNumber of Trials: 4\n--------\nItem Level: 79\n--------\n\"Take me to the Trial of the Sekhemas.\nI will serve.\"\n--------\nTake this item to the Relic Altar at the Trial of the Sekhemas.";
+        let ultimatum = "Item Class: Inscribed Ultimatum\nRarity: Currency\nInscribed Ultimatum\n--------\nArea Level: 80\nNumber of Trials: 10\nDeadly\n--------\nItem Level: 80\n--------\nMortals spend their lives wondering which\nfate shall be theirs. Chaos takes amusement\nin knowing the answer: all of them.\n--------\nTake this item to The Temple of Chaos to participate in a Trial of Chaos.";
+        let query = Search::of(barya).unwrap().query();
+        assert_eq!(query["type"], "Djinn Barya");
+        assert_eq!(query["filters"]["type_filters"]["filters"], json!({}));
+        let level = |query: &Value| query["filters"]["misc_filters"]["filters"].clone();
+        assert_eq!(level(&query), json!({ "area_level": { "min": 79.0 } }));
+        assert!(query["filters"].get("map_filters").is_none());
+
+        let mut search = Search::of(ultimatum).unwrap();
+        let query = search.query();
+        assert_eq!(query["type"], "Inscribed Ultimatum");
+        assert_eq!(level(&query), json!({ "area_level": { "min": 80.0 } }));
+        let hint = &query["filters"]["map_filters"]["filters"]["ultimatum_hint"];
+        assert_eq!(hint["option"], "Deadly");
+        search.filters.iter_mut().for_each(|f| f.on = false);
+        let filters = &search.query()["filters"];
+        assert!(filters.get("map_filters").is_none() && filters.get("misc_filters").is_none());
+    }
+
+    /// Copied from the game. The rare one is shortened.
+    #[test]
+    fn waystones_are_searched_by_tier() {
+        let rare = "Item Class: Waystones\nRarity: Rare\nForsaken Panorama\nWaystone (Tier 1)\n--------\nMonster Level: 65\nRevives Available: 1 (augmented)\nItem Rarity: +25% (augmented)\nPack Size: +14% (augmented)\nMonster Rarity: +25% (augmented)\nWaystone Drop Chance: +80% (augmented)\n--------\nItem Level: 67\n--------\n{ Prefix Modifier \"Painful\" (Tier: 1) }\n6(5-9)% increased Monster Damage\n{ Suffix Modifier \"of Evasion\" (Tier: 1) }\nMonsters are Evasive\n--------\nCan be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.";
+        let magic = "Item Class: Waystones\nRarity: Magic\nPrecise Waystone (Tier 1)\n--------\nMonster Level: 65\nRevives Available: 5\nPack Size: +7% (augmented)\nWaystone Drop Chance: +10% (augmented)\n--------\nItem Level: 60\n--------\n{ Prefix Modifier \"Precise\" (Tier: 1) }\nMonsters have 16(10-20)% increased Accuracy Rating\n--------\nCan be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.";
+        let normal = "Item Class: Waystones\nRarity: Normal\nWaystone (Tier 1)\n--------\nMonster Level: 65\nRevives Available: 5\n--------\nItem Level: 65\n--------\nCan be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.";
+        for (text, rarity, modifiers) in [
+            (rare, "rare", 2),
+            (magic, "magic", 1),
+            (normal, "normal", 0),
+        ] {
+            let search = Search::of(text).unwrap();
+            assert_eq!(
+                search.filters.iter().filter(|f| f.counted).count(),
+                modifiers
+            );
+            let query = search.query();
+            assert_eq!(query["type"], "Waystone (Tier 1)");
+            assert_eq!(query["stats"][0]["filters"], json!([]));
+            let kind = &query["filters"]["type_filters"]["filters"];
+            assert_eq!(kind["rarity"]["option"], rarity);
+            assert!(kind.get("ilvl").is_none());
         }
     }
 
