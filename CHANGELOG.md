@@ -1,10 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.7.3
 
 - Price checks now work for jewels, tablets, waystones and relics of any rarity, and for Djinn Barya and Inscribed Ultimatum.
-- Modifiers that say "reduced", "less" or "slower" can now be selected in price checks.
-- Price checks now include modifiers that the trade site words differently, such as "Loads 2 additional bolts" and "increased Duration" on charms.
+- Price checks now include modifiers they used to leave out, such as "reduced Attribute Requirements", "Loads 2 additional bolts" and "increased Duration" on charms.
 
 ## 0.7.2
 
