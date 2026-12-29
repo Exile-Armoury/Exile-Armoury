@@ -16,8 +16,14 @@ struct Stat {
     id: &'static str,
     text: &'static str,
     shape: String,
+    /// The text with a number for "an additional", which the site can also search for by number.
+    counted: String,
+    /// The shape of that, whether singular or plural.
+    loose: String,
     /// Changes the item's own armour, damage and so on.
     local: bool,
+    /// The only item classes that have it, by how their names end.
+    only: Option<&'static str>,
 }
 
 /// Every modifier the trade site can search for: its id and text.
@@ -34,12 +40,33 @@ static STATS: LazyLock<Vec<Stat>> = LazyLock::new(|| {
         .filter(|(id, _)| id.starts_with("explicit.") || id.starts_with("implicit."))
         .map(|(id, text)| {
             // Which of the two an item has isn't always clear from its text.
-            let plain = text.trim_end_matches(" (Local)");
+            let mut plain = text.trim_end_matches(" (Local)");
+            let local = plain != text;
+            let mut only = None;
+            for (note, class) in [
+                (" (Charm)", "Charms"),
+                (" (Flask)", "Flasks"),
+                (" (Jewel)", "Jewels"),
+            ] {
+                // Those without a number are marks, such as "Forgemark (Jewel)".
+                if let Some(text) = plain.strip_suffix(note).filter(|t| t.contains('#')) {
+                    (plain, only) = (text, Some(class));
+                }
+            }
+            let one = !plain.contains('#') && plain.matches("an additional").count() == 1;
+            let counted = if one {
+                plain.replace("an additional", "# additional")
+            } else {
+                plain.to_string()
+            };
             Stat {
                 id,
                 text: plain,
                 shape: shape(plain),
-                local: plain != text,
+                loose: loose(&counted),
+                counted,
+                local,
+                only,
             }
         })
         .collect()
@@ -75,14 +102,18 @@ re!(
     r"(?i)^(adds \d+ to \d+ \w+ damage|\d+% increased (physical damage|attack speed))$"
 );
 
-re!(LOWERS, r"(\d%) (reduced|less)\b");
-re!(RAISES, r"(#%) (increased|more)\b");
+re!(LOWERS, r"(\d%) (reduced|less|slower)\b");
+re!(RAISES, r"(#%) (increased|more|faster)\b");
 
 /// The opposite of a modifier that lowers something: "15% increased" for "15% reduced". The site
 /// lists most of them only that way, and has "15% reduced" as -15.
 fn raised(text: &str) -> Option<String> {
     let opposite = |c: &Captures| {
-        let word = if &c[2] == "less" { "more" } else { "increased" };
+        let word = match &c[2] {
+            "less" => "more",
+            "slower" => "faster",
+            _ => "increased",
+        };
         format!("{} {word}", &c[1])
     };
     // With several, which of them the site turns around isn't certain.
@@ -92,7 +123,11 @@ fn raised(text: &str) -> Option<String> {
 /// The site's text the way the item has it, the other way around from `raised`.
 fn lowered(site: &str) -> String {
     let opposite = |c: &Captures| {
-        let word = if &c[2] == "more" { "less" } else { "reduced" };
+        let word = match &c[2] {
+            "more" => "less",
+            "faster" => "slower",
+            _ => "reduced",
+        };
         format!("{} {word}", &c[1])
     };
     RAISES.replace(site, opposite).into_owned()
@@ -102,6 +137,14 @@ fn lowered(site: &str) -> String {
 fn shape(text: &str) -> String {
     let words: Vec<_> = text.split_whitespace().collect();
     NUMBER.replace_all(&words.join(" "), "#").to_lowercase()
+}
+
+/// The shape without the endings that make a word plural. The site only has "+1 Cooldown Use", and
+/// the game writes "+2 Cooldown Uses".
+fn loose(text: &str) -> String {
+    let shape = shape(text);
+    let words = shape.split(' ').map(|w| w.trim_end_matches(['e', 's']));
+    words.collect::<Vec<_>>().join(" ")
 }
 
 /// The ids of the modifiers that a price check can use for this kind.
@@ -593,12 +636,21 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 continue;
             }
         }
+        let fits = |s: &&Stat| {
+            s.id.starts_with(from) && s.only.is_none_or(|class| item.class.ends_with(class))
+        };
         let known = |text: &str| -> Vec<_> {
             let wanted = shape(text);
-            STATS
-                .iter()
-                .filter(|s| s.id.starts_with(from) && s.shape == wanted)
-                .filter_map(|s| Some((s, rolled(text, s.text)?)))
+            let exact = STATS.iter().filter(fits).filter(|s| s.shape == wanted);
+            let exact = exact.filter_map(|s| Some((s, rolled(text, s.text)?)));
+            let exact: Vec<_> = exact.collect();
+            if !exact.is_empty() {
+                return exact;
+            }
+            let wanted = loose(text);
+            let close = STATS.iter().filter(fits).filter(|s| s.loose == wanted);
+            close
+                .filter_map(|s| Some((s, rolled(text, &s.counted)?)))
                 .collect()
         };
         let mut same = known(&m.text);
@@ -606,7 +658,9 @@ fn modifiers(item: &Item) -> Vec<Filter> {
         if let Some(text) = raised(&m.text).filter(|_| same.is_empty()) {
             same = known(&text);
             // Only the number that is turned around can be a limit.
-            same.retain(|(s, _)| s.text.matches('#').count() == 1 && RAISES.is_match(s.text));
+            same.retain(|(s, _)| {
+                s.counted.matches('#').count() == 1 && RAISES.is_match(&s.counted)
+            });
             negative = true;
         }
         // Fewer ids matter: the site refuses a search that is too complex.
@@ -621,9 +675,15 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 .collect();
             let fractured = (!fracture.is_empty()).then_some(m.fractured);
             // The numbers on different lines have nothing to do with each other.
-            let one = !m.text.contains('\n') || stat.text.matches('#').count() == 1;
+            let one = !m.text.contains('\n') || stat.counted.matches('#').count() == 1;
+            // With "an additional", there is no number to compare.
+            let site = if stat.shape == shape(&m.text) {
+                stat.text
+            } else {
+                &stat.counted
+            };
             let new = Filter {
-                tier: tier_of(m, |text| rolled(text, stat.text).flatten()).filter(|_| one),
+                tier: tier_of(m, |text| rolled(text, site).flatten()).filter(|_| one),
                 levels: levels([m]),
                 kind: m.kind,
                 on: fractured == Some(true)
@@ -638,9 +698,9 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 ..filter(&m.text, value.filter(|_| one), ids)
             };
             if negative {
-                add(new, &lowered(stat.text));
+                add(new, &lowered(site));
             } else {
-                add(new, stat.text);
+                add(new, site);
             }
         }
     }
@@ -1352,6 +1412,36 @@ mod tests {
         let same = gloves("20% reduced Charm Charges used");
         assert_eq!(stats(&same)[0]["id"], "explicit.stat_1570770415");
         assert_eq!(stats(&same)[0]["value"]["min"], 18.0);
+    }
+
+    /// All copied from the game.
+    #[test]
+    fn modifiers_the_site_words_differently_are_searched_for() {
+        let find = |text: &str, wanted: &str| {
+            let found = Search::of(text).unwrap();
+            let mut found = found.filters.into_iter();
+            let f = found.find(|f| f.text.contains(wanted)).expect(wanted);
+            (f.ids, f.value, f.tier, f.negative)
+        };
+        let bonemeld = "Item Class: Amulets\nRarity: Unique\nBonemeld\nGold Amulet\n--------\nRequires: Level 45\n--------\nItem Level: 79\n--------\n{ Unique Modifier — Minion }\nMinions Revive 48(50-30)% slower\n--------\nBefore you stands a horde";
+        let faster = vec!["explicit.stat_2639966148"];
+        let expected = (faster, Some(48.0), Some((30.0, 50.0)), true);
+        assert_eq!(find(bonemeld, "slower"), expected);
+
+        let crossbow = "Item Class: Crossbows\nRarity: Rare\nVictory Core\nInfernal Crossbow\n--------\nPhysical Damage: 18-106\nAttacks per Second: 1.50\n--------\nItem Level: 86\n--------\n{ Suffix Modifier \"of Bursting\" (Tier: 1) — Attack }\nLoads 2 additional bolts\n{ Suffix Modifier \"of Ordnance\" (Tier: 2) }\nGrenade Skills have +2 Cooldown Uses";
+        let two = |id| (vec![id], Some(2.0), Some((2.0, 2.0)), false);
+        let bolts = two("explicit.stat_1967051901");
+        assert_eq!(find(crossbow, "bolts"), bolts);
+        let uses = two("explicit.stat_2250681686");
+        assert_eq!(find(crossbow, "Cooldown Uses"), uses);
+
+        let charm = "Item Class: Charms\nRarity: Magic\nAnalyst's Sapphire Charm of the Endless\n--------\nLasts 4.90 (augmented) Seconds\nConsumes 20 of 40 Charges on use\n--------\nItem Level: 49\n--------\n{ Prefix Modifier \"Analyst's\" (Tier: 4) — Charm }\n23(21-25)% increased Duration\n{ Suffix Modifier \"of the Endless\" (Tier: 4) }\n41(39-46)% increased Charges gained";
+        let charms = vec!["explicit.stat_2541588185"];
+        let expected = (charms, Some(23.0), Some((21.0, 25.0)), false);
+        assert_eq!(find(charm, "Duration"), expected);
+        // Flasks have their own.
+        let flask = charm.replace("Item Class: Charms", "Item Class: Life Flasks");
+        assert_eq!(find(&flask, "Duration").0, ["explicit.stat_1256719186"]);
     }
 
     /// Both copied from the game.
