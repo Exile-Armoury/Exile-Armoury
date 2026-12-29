@@ -5,9 +5,10 @@ use crate::ninja::{self, Missing, FILES};
 use crate::{data, data_folder, App};
 use armoury_core::{TRADE_FILTERS, TRADE_MODIFIERS};
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Manager};
 
 const GUIDES: [(&str, &str); 4] = [
@@ -25,12 +26,70 @@ const GUIDES: [(&str, &str); 4] = [
 
 /// How often to see whether the league or the folder changed.
 const LOOK: Duration = Duration::from_secs(30);
-fn save(folder: &Path, texts: Option<&[String; 2]>) -> Result<(), String> {
+/// How long a synced folder gets to bring in another PC's files before ours replace them.
+const SETTLE: Duration = Duration::from_secs(5 * 60);
+/// Prices are collected every hour, so nobody keeps older files up to date.
+const LEFT: Duration = Duration::from_secs(2 * 60 * 60);
+
+/// One of the price files. Two PCs can share a folder, and only one of them may keep it up to date:
+/// a synced folder makes a copy each time both write. The other takes over once nobody does.
+#[derive(Default)]
+struct Shared {
+    /// When this PC's last copy was written. Any other time means that another PC wrote it.
+    ours: Option<SystemTime>,
+    /// Since when nobody has kept it up to date.
+    left: Option<Instant>,
+}
+
+impl Shared {
+    fn is_due(&mut self, now: &str, new: &str, written: SystemTime) -> bool {
+        let league = |text: &str| text.split(" Updated: ").next().map(str::to_string);
+        let (Some(old), true) = (ninja::updated(now), league(now) == league(new)) else {
+            return true; // damaged, or another league's
+        };
+        // Another PC may have newer ones than were downloaded here.
+        if ninja::updated(new).is_none_or(|new| new <= old) {
+            self.left = None;
+            return false;
+        }
+        if written.elapsed().is_ok_and(|age| age >= LEFT) {
+            return self.left.get_or_insert_with(Instant::now).elapsed() >= SETTLE;
+        }
+        self.left = None;
+        self.ours == Some(written)
+    }
+
+    fn save(&mut self, file: &Path, text: &str) -> Result<(), String> {
+        let written = || fs::metadata(file).and_then(|m| m.modified()).ok();
+        match fs::read_to_string(file) {
+            Ok(now) => {
+                if written().is_some_and(|written| !self.is_due(&now, text, written)) {
+                    return Ok(());
+                }
+            }
+            Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::InvalidData) => {}
+            // Such as one that the sync app hasn't downloaded.
+            Err(e) => return Err(format!("Unable to read {}: {e}", file.display())),
+        }
+        data::write_own(file, text)?;
+        *self = Self {
+            ours: written(),
+            left: None,
+        };
+        Ok(())
+    }
+}
+
+fn save(
+    folder: &Path,
+    texts: Option<&[String; 2]>,
+    shared: &mut [Shared; 2],
+) -> Result<(), String> {
     let folder = folder.join("prices");
     for (i, name) in FILES.iter().enumerate() {
         let file = folder.join(name);
         match texts {
-            Some(texts) => data::write_own(&file, &texts[i])?,
+            Some(texts) => shared[i].save(&file, &texts[i])?,
             // Another league's prices would only mislead.
             None => {
                 let _ = fs::remove_file(file);
@@ -40,31 +99,50 @@ fn save(folder: &Path, texts: Option<&[String; 2]>) -> Result<(), String> {
     Ok(())
 }
 
+/// Only AI assistants use these, so a problem isn't fatal.
+fn guide(folder: &Path, settled: bool) -> Result<(), String> {
+    if settled {
+        data::update_template(folder)?;
+    }
+    for (name, text) in GUIDES {
+        let file = folder.join(name);
+        if settled || !file.exists() {
+            data::write_own(&file, text)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn watch(app: AppHandle) {
     thread::spawn(move || {
         let mut guided = PathBuf::new();
+        let mut settling = None;
+        let mut shared = Default::default();
         loop {
             let state = app.state::<App>();
             let settings = state.settings();
             let folder = data_folder(&state).ok().filter(|f| data::is_set_up(f));
             if let Some(folder) = folder {
-                if guided != folder {
-                    // Only AI assistants use these, so a problem isn't fatal.
-                    let mut guides = GUIDES.iter();
-                    let written = data::update_template(&folder).and_then(|()| {
-                        guides
-                            .try_for_each(|(name, text)| data::write_own(&folder.join(name), text))
-                    });
-                    if let Err(e) = written {
+                let new = guided != folder;
+                if new {
+                    guided.clone_from(&folder);
+                    settling = Some(Instant::now());
+                    shared = Default::default();
+                }
+                let settled = settling.is_some_and(|since| since.elapsed() >= SETTLE);
+                if new || settled {
+                    if let Err(e) = guide(&folder, settled) {
                         eprintln!("{e}");
                     }
-                    guided.clone_from(&folder);
+                }
+                if settled {
+                    settling = None;
                 }
                 if settings.price_check && !settings.league.is_empty() {
                     let prices = tauri::async_runtime::block_on(ninja::prices(&settings.league));
                     let saved = match prices {
-                        Ok(prices) => save(&folder, Some(&prices.texts)),
-                        Err(Missing::League) => save(&folder, None),
+                        Ok(prices) => save(&folder, Some(&prices.texts), &mut shared),
+                        Err(Missing::League) => save(&folder, None, &mut shared),
                         Err(Missing::Now) => Ok(()), // the old ones say how old they are
                     };
                     if let Err(e) = saved {
@@ -80,6 +158,42 @@ pub fn watch(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_pcs_can_share_prices() {
+        let folder = std::env::temp_dir().join(format!("armoury-shared-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("currency.tsv");
+        let at = |hour| format!("# League: Test. Updated: 2026-12-29 {hour}:00 UTC. \n");
+        let now = || fs::read_to_string(&file).unwrap();
+        let written = |ago: Duration| {
+            let open = fs::File::options().write(true).open(&file).unwrap();
+            open.set_modified(SystemTime::now() - ago).unwrap();
+        };
+        let (mut one, mut two) = (Shared::default(), Shared::default());
+
+        one.save(&file, &at(20)).unwrap();
+        two.save(&file, &at(19)).unwrap();
+        assert_eq!(now(), at(20), "never older ones");
+        two.save(&file, &at(21)).unwrap();
+        assert_eq!(now(), at(20), "the first PC keeps it up to date");
+        one.save(&file, &at(21)).unwrap();
+        assert_eq!(now(), at(21));
+
+        // The first PC is off, and then both are back at once.
+        written(LEFT);
+        two.save(&file, &at(23)).unwrap();
+        one.save(&file, &at(23)).unwrap();
+        assert_eq!(now(), at(21), "another PC's may still be on their way");
+        two.left = Instant::now().checked_sub(SETTLE);
+        two.save(&file, &at(23)).unwrap();
+        assert_eq!(now(), at(23), "the second PC takes over");
+
+        let other = at(20).replace("Test", "Other");
+        one.save(&file, &other).unwrap();
+        assert_eq!(now(), other, "another league's are replaced at once");
+        fs::remove_dir_all(folder).unwrap();
+    }
 
     /// The example search must be one the site knows.
     #[test]
