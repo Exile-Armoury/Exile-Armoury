@@ -2,7 +2,7 @@ name: Test
 
 on:
   push:
-    branches: [main, next-release]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
       - run: npm run test:app
       - run: npm run test:focus
 
-  # The macOS version, which isn't finished.
+  # The macOS version.
   mac:
     runs-on: macos-latest
     timeout-minutes: 40
