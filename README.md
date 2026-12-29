@@ -40,9 +40,11 @@ Copy an item in game to see whether it improves your build and what it is worth.
 
 ## Download
 
-**[Download Exile Armoury for Windows](https://github.com/exile-armoury/exile-armoury/releases/latest/download/Exile-Armoury-setup.exe)**
+**[Download for Windows](https://github.com/exile-armoury/exile-armoury/releases/latest/download/Exile-Armoury-setup.exe)** · **[Download for Mac](https://github.com/exile-armoury/exile-armoury/releases/latest/download/Exile-Armoury-mac.zip)**
 
-Requires Windows 10 or 11. Windows may display an unknown publisher warning. Updates are offered in the app, and older versions are on the [releases page](https://github.com/exile-armoury/exile-armoury/releases).
+Requires Windows 10 or 11, or macOS 26 or later on Apple silicon. Windows may display an unknown publisher warning. On a Mac, move the app to **Applications** and open it. When macOS blocks it, select **Done**, then **Open Anyway** in **System Settings** → **Privacy & Security**.
+
+Updates are offered in the app, and older versions are on the [releases page](https://github.com/exile-armoury/exile-armoury/releases).
 
 ## Getting Started
 
