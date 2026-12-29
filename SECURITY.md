@@ -14,8 +14,8 @@ Only the latest release receives security fixes.
   - **pobb.in and poe.ninja:** fetch a build when you import its link. Import codes are read locally.
   - **pathofexile.com:** provides the list of leagues when **Settings** is opened with **Price Check** on. Once a league is selected, price checks send the stats of the copied item.
   - **GitHub, for prices:** provides poe.ninja's price lists for the selected league. It does not receive the copied item.
-  - **Item pictures:** downloads pictures of the items and currency shown, including when **Price Check** is off. Each is downloaded once and kept on your PC.
+  - **Item pictures:** downloads pictures of the items and currency shown, including when **Price Check** is off. Each is downloaded once and kept on your computer.
 
-Your account name is stored only on your PC. Turning off **Price Check** stops all price and league requests.
+Your account name is stored only on your computer. Turning off **Price Check** stops all price and league requests.
 
 Updates are signed. The app rejects any update that does not match the public key in `src-tauri/tauri.conf.json`.

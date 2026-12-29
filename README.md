@@ -56,7 +56,7 @@ The [user guide](docs/guide.md) covers each feature in detail.
 ## Your Game and Your Data
 
 - **No automation:** Exile Armoury does not send input to the game or read its memory. It reads an item only after you copy it.
-- **No account:** there is nothing to sign up for, and your characters stay on your PC.
+- **No account:** there is nothing to sign up for, and your characters stay on your computer.
 - **Open:** all of the code is here. [SECURITY.md](SECURITY.md) lists everything the app can access and every site it contacts.
 
 ## Get Involved
@@ -72,7 +72,7 @@ Exile Armoury is a community project, and you do not need to write code to help.
 
 ## Development
 
-The app is built with [Tauri](https://tauri.app), Rust and TypeScript. It requires [Rust](https://rustup.rs), Node.js 26 and the Visual Studio C++ Build Tools. Rustup installs the right Rust version the first time.
+The app is built with [Tauri](https://tauri.app), Rust and TypeScript. It requires [Rust](https://rustup.rs), Node.js 26, and the Visual Studio C++ Build Tools in Windows or the Xcode Command Line Tools on a Mac. Rustup installs the right Rust version the first time.
 
 ```
 npm install

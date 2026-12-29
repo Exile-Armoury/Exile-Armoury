@@ -25,4 +25,4 @@ body:
     id: setup
     attributes:
       label: Setup
-      description: Windows version, number of monitors, and the game's display mode.
+      description: Windows or macOS version, number of monitors, and the game's display mode.
