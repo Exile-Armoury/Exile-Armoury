@@ -577,6 +577,8 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   const quality = filters.find((filter) => filter.option && filter.text === "Quality");
   /** The quality the armour and so on in the boxes are for. */
   let shownQuality = quality?.value ?? 0;
+  /** Those whose minimum the player typed, which only the player changes. */
+  const typedMinimums = new Set<Filter>();
   const counted = () => filters.filter((filter) => filter.on && filter.counted && !filter.fractured).length;
 
   const panel = el("section", "prices");
@@ -610,6 +612,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
       input.focus();
       input.select();
     });
+    input.addEventListener("input", () => end === "min" && typedMinimums.add(filter));
     input.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       input.blur();
@@ -623,7 +626,10 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
       else if (Number.isFinite(number)) filter[end] = number;
       const { min, max } = filter;
       // The one just typed wins.
-      if (min !== null && max !== null && min > max) filter[end === "min" ? "max" : "min"] = filter[end];
+      if (min !== null && max !== null && min > max) {
+        filter[end === "min" ? "max" : "min"] = filter[end];
+        typedMinimums.add(filter);
+      }
       for (const other of list.querySelectorAll<HTMLInputElement>(`[data-filter="${input.dataset.filter}"]`)) {
         const value = filter[other.dataset.end as "min" | "max"];
         other.value = value === null ? "" : String(value);
@@ -665,13 +671,11 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return Math.floor((min * total) / value! + 1e-6);
   }
 
-  /** Works out every minimum again after a change, except those the player typed. */
-  function refill(change: () => void) {
-    const before = filters.map(minimum);
-    change();
+  /** Works out every minimum again, except those the player typed. */
+  function refill() {
     for (const [i, filter] of filters.entries()) {
       const min = minimum(filter);
-      if (min === undefined || filter.min !== before[i]) continue;
+      if (min === undefined || typedMinimums.has(filter)) continue;
       if (filter.max !== null && filter.max < min) continue; // a maximum was typed
       filter.min = min;
       const box = list.querySelector<HTMLInputElement>(`[data-filter="${i}"][data-end="min"]`);
@@ -680,10 +684,10 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   }
 
   /** While Quality is off, the armour and so on are for the usual one. */
-  const changeQuality = () =>
-    refill(() => {
-      shownQuality = (quality?.on ? quality.min : null) ?? quality?.value ?? 0;
-    });
+  function changeQuality() {
+    shownQuality = (quality?.on ? quality.min : null) ?? quality?.value ?? 0;
+    refill();
+  }
 
   /** The boxes to type in, each in its own column. One that is off still shows its minimum. */
   const limits = (filter: Filter) => {
@@ -758,9 +762,8 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", "Values");
     const choose = (to: Values) => {
-      refill(() => {
-        values = to;
-      });
+      values = to;
+      refill();
       show();
       showChanged();
     };

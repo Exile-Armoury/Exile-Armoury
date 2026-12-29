@@ -28,7 +28,6 @@ interface Settings {
   theme: "system" | "light" | "dark";
   league: string;
   listings: Listings;
-  /** "tier", "any" or a percentage. */
   account: string;
   checkUpdates: boolean;
   /** The same as Start with Windows until the user changes it. */
