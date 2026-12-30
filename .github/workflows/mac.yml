@@ -1,0 +1,38 @@
+# The macOS version. Started by hand, because GitHub often has no Mac free. AGENTS.md says when.
+name: Test on a Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer run replaces one that's still going.
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # Libraries are only built again when one changes, or Rust does. Releases never use this.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            src-tauri/target
+          key: rust-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:rust
+      - run: npm run test:mac
