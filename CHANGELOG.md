@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
-- Two computers that share a synced data folder no longer keep making conflict copies of the price files.
+- Computers that share a synced data folder no longer keep making conflict copies of the price files.
 - On a Mac, an item is no longer missed when the copy takes a moment to finish.
 - The trade site guide for AI assistants now finds items priced in any currency, and covers local and reduced modifiers.
+- AI assistants can now look up what gear can roll, and are told to check upgrades and crafts before suggesting them.
+- The app's rules for AI assistants are now in `RULES.md` and always kept up to date. If you changed `AGENTS.md`, ask your assistant to follow `RULES.md` and to keep only your own rules in `AGENTS.md`.
 
 ## 0.8.0
 

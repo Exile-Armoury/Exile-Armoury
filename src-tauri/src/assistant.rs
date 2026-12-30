@@ -105,9 +105,12 @@ fn save(
 fn guide(folder: &Path, settled: bool) -> Result<(), String> {
     for (name, text) in GUIDES {
         let file = folder.join(name);
-        // The player may have had a file with this name before the app did.
+        // The player may have had a file with this name before the app did. One that can't be read,
+        // such as in another encoding, isn't ours either.
         let theirs = name == data::RULES.0
-            && fs::read_to_string(&file).is_ok_and(|now| now.lines().next() != text.lines().next());
+            && file.exists()
+            && !fs::read_to_string(&file)
+                .is_ok_and(|now| now.lines().next() == text.lines().next());
         if (settled || !file.exists()) && !theirs {
             data::write_own(&file, text)?;
         }
@@ -217,6 +220,10 @@ mod tests {
             guide(&folder, true).unwrap();
             assert_eq!(fs::read_to_string(&file).unwrap(), after);
         }
+        let utf16 = [0xFF, 0xFE, b'm', 0, b'y', 0];
+        fs::write(&file, utf16).unwrap();
+        guide(&folder, true).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), utf16);
         fs::remove_file(&file).unwrap();
         guide(&folder, false).unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), rules);
