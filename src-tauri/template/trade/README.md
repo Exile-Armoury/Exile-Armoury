@@ -2,12 +2,13 @@
 
 How to help the player find gear on the [trade site](https://www.pathofexile.com/trade2). Exile Armoury replaces the files here, so do not edit them.
 
-| File            | Contents                                                      |
-| --------------- | ------------------------------------------------------------- |
-| `modifiers.tsv` | The id and text of every modifier the site can search for     |
-| `filters.tsv`   | Its other filters, such as item types, prices and item levels |
+| File            | Contents                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `modifiers.tsv` | The id and text of every modifier the site can search for                                                                             |
+| `filters.tsv`   | Its other filters, such as item types, prices and item levels                                                                         |
+| `tiers.tsv`     | What gear can roll: each tier with its numbers, item level and item types. Not jewels, or modifiers only from desecration or essences |
 
-Both are large: search them, do not read them whole.
+They are large: search them, do not read them whole.
 
 **Give the player a link.** Never message sellers or buy anything. The link works best in the browser the player always uses: the site may ask them to confirm that they are human, which can fail in an assistant's own browser.
 
@@ -17,7 +18,7 @@ Both are large: search them, do not read them whole.
 2. **Ask for the budget** if it is not known, and what the player has to spend.
 3. **Look for a unique first,** in `prices/uniques.tsv`. It has a price already.
 4. **Choose three to five modifiers** that matter for that slot. More find almost nothing.
-5. **Set minimums below what is ideal.** Start at about 80% of a good roll, and ask for most of the modifiers instead of all of them.
+5. **Set minimums below what is ideal.** Start at about 80% of a good roll (`tiers.tsv` has what is possible), and ask for most of the modifiers instead of all of them.
 6. **Say what to do with the results:** what to compare, and which modifier to drop if there are too few or to raise if there are too many.
 
 The player can copy an item from the site and paste it to you. In game, `Ctrl+C` over an item compares it in Exile Armoury.

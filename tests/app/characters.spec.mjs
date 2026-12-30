@@ -72,7 +72,7 @@ test("a new character can be cancelled", async ({ app: { main, tab } }) => {
 test("the default folder is ready for an AI assistant", async ({ app: { main, folder } }) => {
   const root = join(folder, "Documents", "Exile Armoury");
   await expect(main.locator("#folder")).toHaveText(root);
-  for (const name of ["AGENTS.md", "CLAUDE.md", ".gitignore", "characters/README.md"]) {
+  for (const name of ["AGENTS.md", "RULES.md", "CLAUDE.md", ".gitignore", "characters/README.md"]) {
     expect(existsSync(join(root, name)), name).toBe(true);
   }
 });
