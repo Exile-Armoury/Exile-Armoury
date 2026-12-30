@@ -51,15 +51,14 @@ This finds rings with two of three modifiers, for up to 750 Exalted Orbs or the 
       },
       "trade_filters": { "filters": { "price": { "max": 750 } } }
     }
-  },
-  "sort": { "price": "asc" }
+  }
 }
 ```
 
 - **Modifiers:** take ids from `modifiers.tsv`, and never make one up. `#` stands for the number. For gear, use `pseudo.` totals where there is one, such as life and resistances, because they add up everything on the item. Otherwise use `explicit.`. Some have a second id, marked `(Local)`, for what changes the item itself, such as attack speed on a weapon or armour on a body armour. Use that one for weapons and armour.
 - **Reduced modifiers:** if the site lists only "increased", use that id with a negative number. At least 15% reduced is `{ "max": -15 }`.
 - **Groups in `stats`:** `count` needs some of its modifiers, `and` needs all, and `not` leaves items out. Use an `and` group next to a `count` group for what the player cannot do without.
-- **`price`:** give it in Exalted Orbs, without an `option`, to include every currency. An `option` such as `divine` finds only items priced in that currency. The first line of `prices/currency.tsv` has what a Divine Orb is worth.
+- **`price`:** give it in Exalted Orbs, without an `option`, to include every currency. An `option` such as `divine` finds only items priced in that currency. The first line of `prices/currency.tsv` has what a Divine Orb is worth. The site applies it even though it shows **Trade Filters** as off.
 - **`filters.tsv`** has a group, a filter, an option and its text on each line. They go in as `"<group>": { "filters": { "<filter>": … } }`. A choice is `{ "option": "<option>" }`, and a number is `{ "min": 1, "max": 5 }`. A line whose option is `-` is what the site uses when the filter is left out.
 - **`status`:** `securable` is instant buyout. `available` adds sellers who trade in person.
 - **A unique:** put `"name": "<name>"` and `"type": "<base>"` in `query`, and leave `rarity` out.
