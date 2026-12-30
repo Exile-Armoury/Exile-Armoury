@@ -9,7 +9,7 @@ How to help the player find gear on the [trade site](https://www.pathofexile.com
 
 Both are large: search them, do not read them whole.
 
-**Give the player a link, and let them open it.** Never search the site yourself, with a script, a browser or its API: automated searches are against its rules and use up the player's search limit. Never message sellers or buy anything. The link works best in the browser the player always uses: the site may ask them to confirm that they are human, which can fail in an assistant's own browser.
+**Give the player a link.** Never message sellers or buy anything. The link works best in the browser the player always uses: the site may ask them to confirm that they are human, which can fail in an assistant's own browser.
 
 ## Plan the search
 
