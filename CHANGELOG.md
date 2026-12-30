@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Two computers that share a synced data folder no longer keep making conflict copies of the price files.
+- On a Mac, an item is no longer missed when the copy takes a moment to finish.
 
 ## 0.8.0
 
