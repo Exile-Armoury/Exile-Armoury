@@ -119,9 +119,9 @@ test.describe("the clipboard", () => {
   test.use({ settings: { mode: "window", startMinimized: true, compare: false, priceCheck: false } });
 
   test("is read once a slow copy is complete", async ({ app, desktop }) => {
-    for (const name of "ABCDEFGHIJKL") {
+    for (const [i, name] of [..."ABCDEFGHIJKL"].entries()) {
       const input = ring.replace("Test Loop", `Slow Loop ${name}`).replaceAll("\n", "\r\n");
-      execFileSync(desktop.file, ["copy-slowly", "30"], { input });
+      execFileSync(desktop.file, ["copy-slowly", i % 2 ? "30" : "400"], { input });
       await expect.poll(app.copied, { timeout: 2000 }).toContain(`Slow Loop ${name}`);
     }
   });

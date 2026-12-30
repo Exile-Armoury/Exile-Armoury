@@ -28,8 +28,6 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 const CURSOR_GAP: f64 = 24.0;
-/// Another program keeps the clipboard to itself until its copy is complete.
-pub const COPY_TIME: Duration = Duration::ZERO;
 const CLOSE_HOTKEY: i32 = 1;
 /// How often `open` makes sure of the keyboard, and how long it waits before each time.
 const FOCUS_CHECKS: usize = 4;
@@ -187,6 +185,9 @@ pub fn settings_folder() -> PathBuf {
 pub fn clipboard_changes() -> u32 {
     unsafe { GetClipboardSequenceNumber() }
 }
+
+/// Nothing to wait for: another program keeps the clipboard to itself until its copy is complete.
+pub fn wait_for_copy() {}
 
 fn shell(action: &str, target: &OsStr) -> bool {
     let wide = |text: &OsStr| text.encode_wide().chain([0]).collect::<Vec<u16>>();

@@ -6,7 +6,7 @@
 //! Places on screen are in points, from the bottom left of the main screen. The rest of the app only
 //! passes them back here.
 
-use objc2::rc::Retained;
+use objc2::rc::{autoreleasepool, Retained};
 use objc2::{define_class, msg_send, AnyThread, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent, NSPanel,
@@ -29,8 +29,9 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 const CURSOR_GAP: f64 = 24.0;
 /// The game's bundle identifier.
 const GAME: &str = "com.GGG.PathOfExile2";
-/// A program empties the clipboard before it puts something there, and macOS already counts that.
-pub const COPY_TIME: Duration = Duration::from_millis(50);
+/// How often to see whether a copy is complete, and how many times at most.
+const COPY_POLL: Duration = Duration::from_millis(50);
+const COPY_CHECKS: usize = 20;
 /// How often to see whether a window has left full screen, and how many times at most.
 const LEAVE_POLL: Duration = Duration::from_millis(50);
 const LEAVE_CHECKS: usize = 100;
@@ -342,6 +343,18 @@ pub fn settings_folder() -> PathBuf {
 /// Changes whenever something is copied, in any program. Doesn't read what it is.
 pub fn clipboard_changes() -> isize {
     NSPasteboard::generalPasteboard().changeCount()
+}
+
+/// A program empties the clipboard before it puts something there, and macOS already counts that.
+/// This only asks what kind of thing is there, and doesn't read it.
+pub fn wait_for_copy() {
+    for _ in 0..COPY_CHECKS {
+        thread::sleep(COPY_POLL);
+        let kinds = autoreleasepool(|_| NSPasteboard::generalPasteboard().types());
+        if kinds.is_some_and(|kinds| kinds.count() > 0) {
+            break;
+        }
+    }
 }
 
 /// Whether PoE 2 is the active app. Its windows' titles would need a permission to read.
