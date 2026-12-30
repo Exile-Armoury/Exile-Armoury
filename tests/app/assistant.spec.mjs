@@ -14,6 +14,7 @@ test.describe("with a league", () => {
     await expect.poll(() => existsSync(uniques)).toBe(true);
     expect(readFileSync(inFolder(folder, "prices/currency.tsv"), "utf8")).toContain("Divine Orb");
     expect(readFileSync(inFolder(folder, "trade/modifiers.tsv"), "utf8")).toContain("pseudo.pseudo_total_life");
+    expect(readFileSync(inFolder(folder, "trade/tiers.tsv"), "utf8")).toContain("to maximum Life");
     expect(existsSync(inFolder(folder, "trade/README.md"))).toBe(true);
     expect(prices(sites)).toHaveLength(2);
   });

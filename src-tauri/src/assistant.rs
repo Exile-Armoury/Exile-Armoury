@@ -3,7 +3,7 @@
 
 use crate::ninja::{self, Missing, FILES};
 use crate::{data, data_folder, App};
-use armoury_core::{TRADE_FILTERS, TRADE_MODIFIERS};
+use armoury_core::{TIERS, TRADE_FILTERS, TRADE_MODIFIERS};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Manager};
 
-const GUIDES: [(&str, &str); 4] = [
+const GUIDES: [(&str, &str); 5] = [
     (
         "prices/README.md",
         include_str!("../template/prices/README.md"),
@@ -22,6 +22,7 @@ const GUIDES: [(&str, &str); 4] = [
     ),
     ("trade/modifiers.tsv", TRADE_MODIFIERS),
     ("trade/filters.tsv", TRADE_FILTERS),
+    ("trade/tiers.tsv", TIERS),
 ];
 
 /// How often to see whether the league or the folder changed.

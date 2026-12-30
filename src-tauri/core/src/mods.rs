@@ -15,8 +15,11 @@ struct Known {
     lines: Vec<(&'static str, String)>,
 }
 
+/// What gear can roll. AI assistants read it too.
+pub const TIERS: &str = include_str!("../data/mods.tsv");
+
 static MODS: LazyLock<Vec<Known>> = LazyLock::new(|| {
-    include_str!("../data/mods.tsv")
+    TIERS
         .lines()
         .filter(|l| !l.starts_with('#'))
         .filter_map(|line| {

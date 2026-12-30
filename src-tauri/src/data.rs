@@ -57,8 +57,9 @@ pub fn set_up(folder: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Files of the template as older versions added them: before 0.5.0, and before the app was renamed.
-const OLD: [(&str, &str, &str); 4] = [
+/// Files of the template as older versions added them. Each in `old` is named after the last version
+/// with that text.
+const OLD: [(&str, &str, &str); 7] = [
     (
         "AGENTS.md",
         include_str!("../template/old/AGENTS-0.4.md"),
@@ -78,6 +79,21 @@ const OLD: [(&str, &str, &str); 4] = [
         "README.md",
         include_str!("../template/old/README-0.6.md"),
         include_str!("../template/README.md"),
+    ),
+    (
+        "AGENTS.md",
+        include_str!("../template/old/AGENTS-0.8.0.md"),
+        include_str!("../template/AGENTS.md"),
+    ),
+    (
+        "character.example.md",
+        include_str!("../template/old/character.example-0.8.0.md"),
+        include_str!("../template/character.example.md"),
+    ),
+    (
+        "characters/README.md",
+        include_str!("../template/old/characters-README-0.8.0.md"),
+        include_str!("../template/characters/README.md"),
     ),
 ];
 
@@ -385,17 +401,20 @@ mod tests {
     #[test]
     fn updates_only_unchanged_template_files() {
         let folder = std::env::temp_dir().join(format!("armoury-old-{}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        let [(_, old_rules, new_rules), (_, old_readme, _), ..] = OLD;
-        assert!(old_rules != new_rules);
-        // Git may have changed its line endings.
-        fs::write(folder.join("AGENTS.md"), old_rules.replace('\n', "\r\n")).unwrap();
-        let mine = format!("{old_readme}mine");
-        fs::write(folder.join("README.md"), &mine).unwrap();
-        update_template(&folder).unwrap();
-        let read = |name: &str| fs::read_to_string(folder.join(name)).unwrap();
-        assert_eq!(read("AGENTS.md"), new_rules);
-        assert_eq!(read("README.md"), mine);
+        fs::create_dir_all(folder.join("characters")).unwrap();
+        for (name, old, new) in OLD {
+            assert!(old != new, "{name}");
+            let file = folder.join(name);
+            // Git may have changed its line endings.
+            fs::write(&file, old.replace('\n', "\r\n")).unwrap();
+            update_template(&folder).unwrap();
+            assert_eq!(fs::read_to_string(&file).unwrap(), new);
+
+            let mine = format!("{old}mine");
+            fs::write(&file, &mine).unwrap();
+            update_template(&folder).unwrap();
+            assert_eq!(fs::read_to_string(&file).unwrap(), mine);
+        }
         fs::remove_dir_all(&folder).unwrap();
     }
 
