@@ -210,7 +210,7 @@ mod tests {
         for known in [
             "type_filters\tcategory\taccessory.ring\t",
             "type_filters\trarity\tnonunique\t",
-            "trade_filters\tprice\tdivine\t",
+            "trade_filters\tprice\t-\tExalted Orb Equivalent",
             "status_filters\tstatus\tsecurable\t",
             "status_filters\tstatus\tavailable\t",
         ] {
