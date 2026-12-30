@@ -105,7 +105,9 @@ Listings at the same price share a row. Select it to show each one. Point to a l
 
 Characters are stored in `Exile Armoury` in Documents. **Open Folder** under **Settings** → **Data and Integrations** shows the folder, and **Choose Folder…** changes it. If the new folder has no characters, yours are copied there.
 
-To use an AI assistant, open the folder in one that works with folders, such as Claude Code or Antigravity. The app adds instructions for the assistant, and never replaces files you have changed.
+To use an AI assistant, open the folder in one that works with folders, such as Claude Code or Antigravity. The app keeps its rules for the assistant up to date in `RULES.md`, and leaves `AGENTS.md` to you and your assistant.
+
+If you changed `AGENTS.md` before version 0.8.1, ask your assistant to follow `RULES.md` and to keep only your own rules in `AGENTS.md`.
 
 Each character has a folder in `characters`:
 

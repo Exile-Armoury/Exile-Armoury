@@ -13,9 +13,13 @@ use std::fs;
 use std::io::{ErrorKind, Write as _};
 use std::path::{Path, PathBuf};
 
+/// The app's own rules for AI assistants, kept apart from the player's in `AGENTS.md` so that they can
+/// always be replaced. The first line shows that a file is ours, so it has to stay the same.
+pub const RULES: (&str, &str) = ("RULES.md", include_str!("../template/RULES.md"));
+
 /// What an AI assistant needs to work in the data folder. `AGENTS.md` comes last, because it is
 /// what shows that the rest is there.
-const TEMPLATE: [(&str, &str); 6] = [
+const TEMPLATE: [(&str, &str); 7] = [
     // Under another name here, or Git would apply it to this repo too.
     (".gitignore", include_str!("../template/gitignore")),
     ("README.md", include_str!("../template/README.md")),
@@ -28,6 +32,7 @@ const TEMPLATE: [(&str, &str); 6] = [
         include_str!("../template/character.example.md"),
     ),
     ("CLAUDE.md", include_str!("../template/CLAUDE.md")),
+    RULES,
     ("AGENTS.md", include_str!("../template/AGENTS.md")),
 ];
 
@@ -59,7 +64,7 @@ pub fn set_up(folder: &Path) -> Result<(), String> {
 
 /// Files of the template as older versions added them. Each in `old` is named after the last version
 /// with that text.
-const OLD: [(&str, &str, &str); 7] = [
+const OLD: [(&str, &str, &str); 8] = [
     (
         "AGENTS.md",
         include_str!("../template/old/AGENTS-0.4.md"),
@@ -84,6 +89,11 @@ const OLD: [(&str, &str, &str); 7] = [
         "AGENTS.md",
         include_str!("../template/old/AGENTS-0.8.0.md"),
         include_str!("../template/AGENTS.md"),
+    ),
+    (
+        "README.md",
+        include_str!("../template/old/README-0.8.0.md"),
+        include_str!("../template/README.md"),
     ),
     (
         "character.example.md",

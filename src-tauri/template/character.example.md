@@ -36,7 +36,6 @@ Resistances are totals, before the cap:
 
 - **Budget:**
 - **Trading:**
-- **Other rules:**
 
 ## Goals
 

@@ -33,5 +33,6 @@ test.describe("with a league that has no prices", () => {
     await expect.poll(() => existsSync(inFolder(folder, "prices/currency.tsv"))).toBe(false);
     expect(prices(sites)).toHaveLength(1);
     expect(readFileSync(inFolder(folder, "AGENTS.md"), "utf8")).toBe("mine");
+    expect(existsSync(inFolder(folder, "RULES.md"))).toBe(true);
   });
 });

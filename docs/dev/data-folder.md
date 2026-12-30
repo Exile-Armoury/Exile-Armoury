@@ -26,8 +26,8 @@ Folders chosen in 0.3.0 and earlier have one character straight in the data fold
 
 ## For AI assistants
 
-The app replaces the files in `prices/` (poe.ninja's prices) and `trade/` (how to search the trade site, and what gear can roll) in the top folder. `src-tauri/src/assistant.rs` writes them. It has players' assistants write links to searches, and on purpose doesn't say whether they may search the site themselves.
+The app replaces the files in `prices/` (poe.ninja's prices) and `trade/` (how to search the trade site, and what gear can roll) in the top folder, and `RULES.md`, its rules for players' assistants. `src-tauri/src/assistant.rs` writes them. It has players' assistants write links to searches, and on purpose doesn't say whether they may search the site themselves.
 
 The files in `src-tauri/template/` are added to the default folder, and to any other when it is chosen. Files the player changed are never replaced.
 
-`AGENTS.md`, `character.example.md` and both `README.md` files are brought up to date if they are still exactly as an older version added them. So the assistant keeps a player's own rules in `character.md`, not in `AGENTS.md`. When you change one, add the released text to `src-tauri/template/old/` and to `OLD` in `src-tauri/src/data.rs`.
+`AGENTS.md`, `character.example.md` and both `README.md` files are brought up to date if they are still exactly as an older version added them. `AGENTS.md` only points to `RULES.md` and holds the player's own rules, so put new rules in `RULES.md`. Its first line has to stay the same: without it, the app takes the file for the player's own. When you change one of the others, add the released text to `src-tauri/template/old/` and to `OLD` in `src-tauri/src/data.rs`.

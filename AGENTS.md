@@ -29,7 +29,7 @@ Most files start with a comment that says what they do. What that doesn't tell y
 - `src-tauri/core/data/` and `src/keywords.json` are made by `scripts/`. Never edit them by hand.
 - `src-tauri/src/windows.rs` and `src-tauri/src/macos.rs` have the same functions, one file for each system. The rest of the app calls them `system`. `src-tauri/src/titlebar.rs` is only for Windows, `src-tauri/src/menubar.rs` is only for macOS, and `src-tauri/tauri.macos.conf.json` replaces parts of `src-tauri/tauri.conf.json` on a Mac.
 - `src/popup.ts` is the overlay. The code calls it `popup`, and users only see "Overlay".
-- `src-tauri/template/` is copied to players' data folders. Its `AGENTS.md` is for their assistants, not for this repo.
+- `src-tauri/template/` is copied to players' data folders. Its `AGENTS.md` and `RULES.md` are for their assistants, not for this repo.
 - `service/` and `.github/workflows/prices.yml` collect prices for everyone, on the `prices` branch.
 
 ## Rules

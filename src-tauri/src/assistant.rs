@@ -11,7 +11,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Manager};
 
-const GUIDES: [(&str, &str); 5] = [
+const GUIDES: [(&str, &str); 6] = [
     (
         "prices/README.md",
         include_str!("../template/prices/README.md"),
@@ -23,6 +23,7 @@ const GUIDES: [(&str, &str); 5] = [
     ("trade/modifiers.tsv", TRADE_MODIFIERS),
     ("trade/filters.tsv", TRADE_FILTERS),
     ("trade/tiers.tsv", TIERS),
+    data::RULES,
 ];
 
 /// How often to see whether the league or the folder changed.
@@ -102,14 +103,18 @@ fn save(
 
 /// Only AI assistants use these, so a problem isn't fatal.
 fn guide(folder: &Path, settled: bool) -> Result<(), String> {
-    if settled {
-        data::update_template(folder)?;
-    }
     for (name, text) in GUIDES {
         let file = folder.join(name);
-        if settled || !file.exists() {
+        // The player may have had a file with this name before the app did.
+        let theirs = name == data::RULES.0
+            && fs::read_to_string(&file).is_ok_and(|now| now.lines().next() != text.lines().next());
+        if (settled || !file.exists()) && !theirs {
             data::write_own(&file, text)?;
         }
+    }
+    // After the rules that the new `AGENTS.md` points to.
+    if settled {
+        data::update_template(folder)?;
     }
     Ok(())
 }
@@ -193,6 +198,30 @@ mod tests {
         let other = at(20).replace("Test", "Other");
         one.save(&file, &other).unwrap();
         assert_eq!(now(), other, "another league's are replaced at once");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn replaces_only_its_own_rules() {
+        let folder = std::env::temp_dir().join(format!("armoury-rules-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (name, rules) = data::RULES;
+        let file = folder.join(name);
+        let title = rules.lines().next().unwrap();
+        fs::write(folder.join("AGENTS.md"), "my rules").unwrap();
+        for (before, after) in [
+            (format!("{title}\r\n\r\nAn older version."), rules),
+            ("my own file".into(), "my own file"),
+        ] {
+            fs::write(&file, before).unwrap();
+            guide(&folder, true).unwrap();
+            assert_eq!(fs::read_to_string(&file).unwrap(), after);
+        }
+        fs::remove_file(&file).unwrap();
+        guide(&folder, false).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), rules);
+        let own = fs::read_to_string(folder.join("AGENTS.md")).unwrap();
+        assert_eq!(own, "my rules");
         fs::remove_dir_all(folder).unwrap();
     }
 

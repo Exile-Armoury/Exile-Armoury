@@ -8,4 +8,4 @@ This folder lets an AI assistant help with your characters. Open it in an assist
 - **Prices and trade:** the app keeps poe.ninja's prices in `prices`, and `trade` helps your assistant write trade site searches for you to open. Ask it what to upgrade for your budget.
 - **Goals:** your assistant keeps them in the character's `notes/character.md`.
 
-`AGENTS.md` has the rules the assistant follows. You can change them: Exile Armoury never overwrites your files here, except for the build and gear it keeps in `notes`, and the files in `prices` and `trade`.
+`RULES.md` has the rules the assistant follows, and `AGENTS.md` is for your own. Exile Armoury never overwrites your files here, except for `RULES.md`, the build and gear it keeps in `notes`, and the files in `prices` and `trade`.
