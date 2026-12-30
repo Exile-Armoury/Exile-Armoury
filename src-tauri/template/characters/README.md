@@ -8,10 +8,10 @@ In a character's `guides` folder, create a folder for each build and add what yo
 
 Your assistant reads those files and adds its own:
 
-| File          | Contents                                         |
-| ------------- | ------------------------------------------------ |
-| `guide.md`    | The advice, condensed                            |
-| `targets.md`  | Target gear for each stage, from a build file    |
-| `progress.md` | How your character compares, and what to upgrade |
+| File          | Contents                                              |
+| ------------- | ----------------------------------------------------- |
+| `guide.md`    | How the build plays, and what to avoid                |
+| `targets.md`  | Gear, skills and passives for your stage and the next |
+| `progress.md` | How your character compares, and what to upgrade      |
 
 `guides/current.md` names the guide and stage you are following.

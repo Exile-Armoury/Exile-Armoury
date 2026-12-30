@@ -32,10 +32,21 @@ Resistances are totals, before the cap:
 | Lightning res |       |
 | Chaos res     |       |
 
+## Preferences
+
+- **Budget:**
+- **Trading:**
+
 ## Goals
 
 - [ ]
 
 ## Weak points
+
+-
+
+## Confirmed by the player
+
+Items in the stash and what was seen in game, with the date.
 
 -
