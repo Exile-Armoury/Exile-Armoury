@@ -26,7 +26,7 @@ Folders chosen in 0.3.0 and earlier have one character straight in the data fold
 
 ## For AI assistants
 
-The app replaces the files in `prices/` (poe.ninja's prices) and `trade/` (how to search the trade site) in the top folder. `src-tauri/src/assistant.rs` writes them. Players' assistants only write links to searches, which the player opens. They never search the site or the player's stash themselves.
+The app replaces the files in `prices/` (poe.ninja's prices) and `trade/` (how to search the trade site) in the top folder. `src-tauri/src/assistant.rs` writes them. It has players' assistants write links to searches, and on purpose doesn't say whether they may search the site themselves.
 
 The files in `src-tauri/template/` are added to the default folder, and to any other when it is chosen. Files the player changed are never replaced.
 

@@ -4,6 +4,7 @@
 
 - Two computers that share a synced data folder no longer keep making conflict copies of the price files.
 - On a Mac, an item is no longer missed when the copy takes a moment to finish.
+- The trade site guide for AI assistants now finds items priced in any currency, and covers local and reduced modifiers.
 
 ## 0.8.0
 

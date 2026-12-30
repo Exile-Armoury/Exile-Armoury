@@ -9,7 +9,7 @@ How to help the player find gear on the [trade site](https://www.pathofexile.com
 
 Both are large: search them, do not read them whole.
 
-**Give the player a link, and let them open it.** Never search the site yourself, with a script, a browser or its API: automated searches are against its rules and use up the player's search limit. Never message sellers or buy anything. The link works best in the browser the player always uses: the site may ask them to confirm that they are human, which can fail in an assistant's own browser.
+**Give the player a link.** Never message sellers or buy anything. The link works best in the browser the player always uses: the site may ask them to confirm that they are human, which can fail in an assistant's own browser.
 
 ## Plan the search
 
@@ -26,9 +26,9 @@ The player can copy an item from the site and paste it to you. In game, `Ctrl+C`
 
 `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<search>`
 
-`<league>` is the exact name, with `%20` for each space. The first line of `prices/currency.tsv` has it. `<search>` is JSON on one line, encoded for a URL. Encode it with a tool if you have one, not by hand.
+`<league>` is the exact name, with `%20` for each space. The first line of `prices/currency.tsv` has it. If that file is missing, ask the player. `<search>` is JSON on one line, encoded for a URL. Encode it with a tool if you have one, not by hand.
 
-This finds rings with two of three modifiers, for up to 2 Divine Orbs, the cheapest first:
+This finds rings with two of three modifiers, for up to 750 Exalted Orbs or the same in other currency, the cheapest first:
 
 ```json
 {
@@ -49,15 +49,16 @@ This finds rings with two of three modifiers, for up to 2 Divine Orbs, the cheap
       "type_filters": {
         "filters": { "category": { "option": "accessory.ring" }, "rarity": { "option": "nonunique" } }
       },
-      "trade_filters": { "filters": { "price": { "max": 2, "option": "divine" } } }
+      "trade_filters": { "filters": { "price": { "max": 750 } } }
     }
-  },
-  "sort": { "price": "asc" }
+  }
 }
 ```
 
-- **Modifiers:** take ids from `modifiers.tsv`, and never make one up. `#` stands for the number. For gear, use `pseudo.` totals where there is one, such as life and resistances, because they add up everything on the item. Otherwise use `explicit.`.
+- **Modifiers:** take ids from `modifiers.tsv`, and never make one up. `#` stands for the number. For gear, use `pseudo.` totals where there is one, such as life and resistances, because they add up everything on the item. Otherwise use `explicit.`. Some have a second id, marked `(Local)`, for what changes the item itself, such as attack speed on a weapon or armour on a body armour. Use that one for weapons and armour.
+- **Reduced modifiers:** if the site lists only "increased", use that id with a negative number. At least 15% reduced is `{ "max": -15 }`.
 - **Groups in `stats`:** `count` needs some of its modifiers, `and` needs all, and `not` leaves items out. Use an `and` group next to a `count` group for what the player cannot do without.
+- **`price`:** give it in Exalted Orbs, without an `option`, to include every currency. An `option` such as `divine` finds only items priced in that currency. The first line of `prices/currency.tsv` has what a Divine Orb is worth. The site applies it even though it shows **Trade Filters** as off.
 - **`filters.tsv`** has a group, a filter, an option and its text on each line. They go in as `"<group>": { "filters": { "<filter>": … } }`. A choice is `{ "option": "<option>" }`, and a number is `{ "min": 1, "max": 5 }`. A line whose option is `-` is what the site uses when the filter is left out.
 - **`status`:** `securable` is instant buyout. `available` adds sellers who trade in person.
 - **A unique:** put `"name": "<name>"` and `"type": "<base>"` in `query`, and leave `rarity` out.
