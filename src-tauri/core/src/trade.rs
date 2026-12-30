@@ -319,6 +319,11 @@ fn category(class: &str) -> Option<&'static str> {
     })
 }
 
+/// Whether an item has armour, damage and so on of its own, which its modifiers can change.
+fn has_own_totals(class: &str) -> bool {
+    !matches!(class, "Rings" | "Amulets" | "Belts" | "Quivers" | "Jewels")
+}
+
 /// Whether the type matters more than any modifier, such as the tier of a waystone.
 fn priced_by_type(class: &str) -> bool {
     matches!(class, "Tablet" | "Waystones" | "Relics")
@@ -667,6 +672,9 @@ fn modifiers(item: &Item) -> Vec<Filter> {
         if in_total(item, m) && same.iter().any(|(s, _)| s.local) {
             same.retain(|(s, _)| s.local);
         }
+        if !has_own_totals(&item.class) && same.iter().any(|(s, _)| !s.local) {
+            same.retain(|(s, _)| !s.local);
+        }
         if let Some((stat, value)) = same.first() {
             let ids: Vec<_> = same.iter().map(|(s, _)| s.id).collect();
             let fracture: Vec<_> = ids
@@ -959,7 +967,11 @@ impl Search {
         if self.no_rarity {
             kind = json!({});
         }
-        if let Some(category) = self.category {
+        // The exact type is enough on its own, and the site refuses a search that is too complex.
+        let chosen = |f: &Filter| f.on && f.place == Place::Base;
+        let same_base = self.category.is_none() || self.filters.iter().any(chosen);
+        let base = self.base.as_ref().filter(|_| same_base);
+        if let Some(category) = self.category.filter(|_| base.is_none()) {
             kind["category"] = json!({ "option": category });
         }
         let mut query = json!({
@@ -972,6 +984,9 @@ impl Search {
         });
         if let Some(name) = &self.name {
             query["name"] = json!(name);
+        }
+        if let Some(base) = base {
+            query["type"] = json!(base);
         }
 
         let fractured = self.filters.iter().any(Filter::is_fractured);
@@ -1002,7 +1017,6 @@ impl Search {
         let mut all = vec![];
         let mut some = vec![];
         let mut groups = vec![];
-        let mut same_base = self.category.is_none();
         for filter in self.filters.iter().filter(|f| f.on) {
             let mut range = json!({});
             let (mut min, mut max) = (filter.min, filter.max);
@@ -1043,10 +1057,7 @@ impl Search {
                         stats.push(json!({ "id": id, "value": range }));
                         continue;
                     }
-                    Place::Base => {
-                        same_base = true;
-                        continue;
-                    }
+                    Place::Base => continue,
                     Place::Rarity => {
                         range = json!({ "option": id });
                         query["filters"]["type_filters"]["filters"]["rarity"] = range.clone();
@@ -1068,9 +1079,6 @@ impl Search {
                 };
                 query["filters"][group]["filters"][*id] = range.clone();
             }
-        }
-        if let Some(base) = self.base.as_ref().filter(|_| same_base) {
-            query["type"] = json!(base);
         }
         if !all.is_empty() {
             groups.insert(0, json!({ "type": "and", "filters": all }));
@@ -1339,7 +1347,10 @@ mod tests {
             let name = format!("Base: {base}");
             let button = search.filters.iter_mut().find(|f| f.text == name).unwrap();
             button.on = true;
-            assert_eq!(search.query()["type"], base);
+            let query = search.query();
+            assert_eq!(query["type"], base);
+            let kind = &query["filters"]["type_filters"]["filters"];
+            assert!(kind.get("category").is_none());
         }
     }
 
@@ -1354,9 +1365,9 @@ mod tests {
         for (text, category, base, on) in [
             (jewel, Some("jewel"), None, 2),
             (unidentified, None, Some("Emerald"), 0),
-            (tablet, Some("map.tablet"), Some("Irradiated Tablet"), 2),
+            (tablet, None, Some("Irradiated Tablet"), 2),
             (normal_tablet, None, Some("Irradiated Tablet"), 0),
-            (relic, Some("sanctum.relic"), Some("Urn Relic"), 1),
+            (relic, None, Some("Urn Relic"), 1),
         ] {
             let search = Search::of(text).unwrap();
             let query = search.query();
@@ -1696,6 +1707,25 @@ mod tests {
         };
         assert!(level("Normal"));
         assert!(!level("Magic") && !level("Rare"));
+    }
+
+    /// The site refuses a search that is too complex, so each modifier is only searched for once.
+    #[test]
+    fn jewellery_has_no_local_modifiers() {
+        let ids = |class: &str, base: &str| {
+            let text = format!("Item Class: {class}\nRarity: Rare\nTest Loop\n{base}\n--------\nItem Level: 75\n--------\n+227 to Evasion Rating\n+120 to Accuracy Rating");
+            let mut search = Search::of(&text).unwrap();
+            search.filters.iter_mut().for_each(|f| f.on = !f.option);
+            search.need = 1;
+            let filters = search.query()["stats"][0]["filters"].clone();
+            let ids = filters.as_array().unwrap().iter();
+            ids.map(|f| f["id"].as_str().unwrap().to_string())
+                .collect::<Vec<_>>()
+        };
+        let global = ["explicit.stat_2144192055", "explicit.stat_803737631"];
+        assert_eq!(ids("Rings", "Amethyst Ring"), global);
+        // It isn't clear which of the two these are.
+        assert_eq!(ids("Gloves", "Suede Bracers").len(), 4);
     }
 
     #[test]

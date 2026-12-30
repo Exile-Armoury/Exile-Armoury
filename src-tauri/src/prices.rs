@@ -340,12 +340,17 @@ async fn ask(
         return Ok(text);
     }
     Err(match serde_json::from_str::<Failure>(&text) {
-        Ok(failure) => format!(
-            "The trade site refused that search: {}",
-            failure.error.message
-        ),
+        Ok(failure) => refused(&failure.error.message),
         Err(_) => format!("Trade site unavailable ({status})."),
     })
+}
+
+/// The site's own advice for a complex search is to log in, which only helps in a browser.
+fn refused(why: &str) -> String {
+    if why.contains("too complex") {
+        return "This search is too complex for the trade site. Choose fewer modifiers, or require all of them.".into();
+    }
+    format!("The trade site refused that search: {why}")
 }
 
 fn read<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
@@ -661,6 +666,13 @@ mod tests {
         assert_eq!(limiter.wait(start + 11 * SECOND), Duration::ZERO);
         limiter.sent(start + 11 * SECOND);
         assert_eq!(limiter.wait(start + 30 * SECOND), 31 * SECOND);
+    }
+
+    #[test]
+    fn says_what_to_do_about_a_complex_search() {
+        let complex = "Query is too complex. Please reduce the amount of filters used. Logging in will increase this limit.";
+        assert!(refused(complex).ends_with("Choose fewer modifiers, or require all of them."));
+        assert!(refused("Unknown base type").ends_with("Unknown base type"));
     }
 
     #[test]
