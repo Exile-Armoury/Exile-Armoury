@@ -1,7 +1,7 @@
 //! The items copied last and what they cost, saved next to the settings. Only the item's text is
 //! kept, so an entry looks right after an update and is compared with what is worn now.
 
-use crate::prices::{read_saved, Amount, Estimated};
+use crate::prices::{Amount, Estimated};
 use crate::App;
 use armoury_core::{name_unique, Listings, Report, Search};
 use serde::{Deserialize, Serialize};
@@ -19,7 +19,6 @@ pub struct Checked {
     /// In milliseconds since 1970.
     at: u64,
     /// In each currency, the main one first. Empty if there was no estimate.
-    #[serde(deserialize_with = "read_saved")]
     prices: Vec<Amount>,
     /// Only for the trade site. The others are from poe.ninja.
     search: Option<Searched>,
@@ -252,19 +251,6 @@ mod tests {
             prices: vec![],
             search,
         }
-    }
-
-    #[test]
-    fn reads_prices_from_older_versions() {
-        let read = |prices: &str| {
-            let text = format!(r#"{{"at":1,"prices":{prices},"search":null}}"#);
-            let price: Checked = serde_json::from_str(&text).unwrap();
-            price.prices[0].amount
-        };
-        let exalted = |amount| format!(r#"{{"amount":{amount},"currency":"exalted"}}"#);
-        assert_eq!(read(&format!("[{}]", exalted(20))), 20.0);
-        let range = format!("[[{},{}]]", exalted(20), exalted(25));
-        assert_eq!(read(&range), 23.0, "the middle");
     }
 
     #[test]

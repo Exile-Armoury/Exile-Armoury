@@ -149,13 +149,8 @@ fn default_folder(settings_file: &Path) -> PathBuf {
     };
     match documents {
         Some(folder) => folder.join("Exile Armoury"),
-        None => own_folder(settings_file),
+        None => settings_file.with_file_name("data"),
     }
-}
-
-/// Where versions up to 0.3.0 kept gear if no folder was chosen.
-fn own_folder(settings_file: &Path) -> PathBuf {
-    settings_file.with_file_name("data")
 }
 
 /// Where the character being played is.
@@ -183,47 +178,6 @@ fn read_build(file: &Path) -> Result<(Build, String, SystemTime), String> {
         .map_err(problem)?;
     let xml = std::fs::read_to_string(file).map_err(problem)?;
     Ok((armoury_core::parse_build(&xml)?, xml, saved))
-}
-
-/// Brings what versions up to 0.3.0 saved to where it is kept now. The old files stay.
-fn upgrade(state: &App) -> Result<(), String> {
-    let own = own_folder(&state.settings_file);
-    let chosen = state.settings().data_folder;
-    // Only the first time, or characters the player deleted would come back.
-    let is_first = chosen.is_none() && !data::is_set_up(&state.default_folder);
-    move_build(state, &chosen.unwrap_or_else(|| own.clone()))?;
-    if is_first {
-        // Before the folder counts as set up, so that it is tried again if this fails.
-        characters::copy_all(&own, &state.default_folder)?;
-        data::set_up(&state.default_folder)?;
-    }
-    Ok(())
-}
-
-/// Versions up to 0.3.0 kept the build next to the settings, or followed a PoB2 save file. Puts a
-/// copy in the data folder. It keeps the file's date, which Settings shows.
-fn move_build(state: &App, root: &Path) -> Result<(), String> {
-    let mut settings = state.settings();
-    let Some(old) = settings.pob_build.take() else {
-        return Ok(());
-    };
-    if state.settings().data_folder.is_some() && !data::is_valid(root) {
-        return Err("Data folder not found.".into()); // tried again next time
-    }
-    if let Ok((build, _, saved)) = read_build(&old) {
-        let folder = characters::active_or_new(root, &build.class)?;
-        data::adopt_build(&folder, &old)?;
-        let saved = saved
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis());
-        if u128::from(settings.swapped.build_saved) == saved {
-            data::set_changed_slots(&folder, &settings.swapped.slots)?;
-        }
-    }
-    settings.swapped = Default::default();
-    settings.save(&state.settings_file)?;
-    *state.settings.lock().unwrap() = settings;
-    Ok(())
 }
 
 /// Loads the build of the character being played.
@@ -419,11 +373,8 @@ fn get_status(app: AppHandle, state: State<App>) -> Status {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, state: State<App>, mut settings: Settings) -> Result<(), String> {
-    // These have their own ways to change.
-    let old = state.settings();
-    settings.data_folder = old.data_folder;
-    settings.pob_build = old.pob_build;
-    settings.swapped = old.swapped;
+    // It has its own way to change.
+    settings.data_folder = state.settings().data_folder;
     apply_settings(&app, settings)
 }
 
@@ -774,9 +725,6 @@ pub fn run() {
         keyboard_from: Mutex::new(0),
         update: Mutex::default(),
     };
-    if let Err(e) = upgrade(&state) {
-        eprintln!("{e}");
-    }
     reload_build(&state);
 
     let builder = tauri::Builder::default().manage(state);

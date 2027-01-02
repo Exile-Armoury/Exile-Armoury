@@ -79,8 +79,8 @@ test("the default folder is ready for an AI assistant", async ({ app: { main, fo
 
 test.describe("with a folder chosen in 0.3.0", () => {
   test.use({
-    settings: { dataFolder: "{folder}/mine", pobBuild: "{folder}/imported-build.xml" },
-    files: { "imported-build.xml": build, "mine/notes/character.md": "my goals" },
+    settings: { dataFolder: "{folder}/mine" },
+    files: { "mine/notes/current-build.xml": build, "mine/notes/character.md": "my goals" },
   });
 
   test("it stays in use, and nothing else is added", async ({ app: { main, folder } }) => {
@@ -102,29 +102,5 @@ test.describe("with a folder chosen in 0.3.0", () => {
     expect(readFileSync(join(copied, "character.md"), "utf8")).toBe("my goals");
     await expect(main.locator("#build")).toContainText("Level 82");
     await expect(main.locator("#folder")).toHaveText(join(folder, "other"));
-  });
-});
-
-test.describe("after updating from 0.3.0", () => {
-  const ring =
-    "Item Class: Rings\nRarity: Rare\nTest Loop\nSapphire Ring\n--------\nItem Level: 75\n--------\n+20% to Fire Resistance";
-  test.use({
-    settings: { pobBuild: "{folder}/imported-build.xml", theme: "light" },
-    files: { "imported-build.xml": build, "data/notes/gear/ring-1.txt": ring },
-  });
-
-  test("the build and gear are still there", async ({ app: { main, tab, folder, saved } }) => {
-    const now = "Documents/Exile Armoury/characters/Master at Arms/notes";
-    expect(readFileSync(join(folder, now, "gear/ring-1.txt"), "utf8")).toBe(ring);
-    await tab("settings");
-    await expect(main.locator("#build")).toContainText("Level 82 Master at Arms");
-    await expect(main.locator("#character")).toHaveValue("Master at Arms");
-    expect(saved().pobBuild).toBeUndefined();
-    expect(saved().theme).toBe("light");
-    expect(readFileSync(join(folder, now, "current-build.xml"), "utf8")).toBe(build);
-    await add(main, "Bow");
-    await expect(main.locator("#build")).toHaveText("None");
-    await main.locator("#character").selectOption("Master at Arms");
-    await expect(main.locator("#build")).toContainText("Level 82");
   });
 });

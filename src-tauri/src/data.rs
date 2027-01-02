@@ -64,27 +64,7 @@ pub fn set_up(folder: &Path) -> Result<(), String> {
 
 /// Files of the template as older versions added them. Each in `old` is named after the last version
 /// with that text.
-const OLD: [(&str, &str, &str); 8] = [
-    (
-        "AGENTS.md",
-        include_str!("../template/old/AGENTS-0.4.md"),
-        include_str!("../template/AGENTS.md"),
-    ),
-    (
-        "README.md",
-        include_str!("../template/old/README-0.4.md"),
-        include_str!("../template/README.md"),
-    ),
-    (
-        "AGENTS.md",
-        include_str!("../template/old/AGENTS-0.6.md"),
-        include_str!("../template/AGENTS.md"),
-    ),
-    (
-        "README.md",
-        include_str!("../template/old/README-0.6.md"),
-        include_str!("../template/README.md"),
-    ),
+const OLD: [(&str, &str, &str); 4] = [
     (
         "AGENTS.md",
         include_str!("../template/old/AGENTS-0.8.0.md"),
@@ -140,15 +120,6 @@ pub fn save_build(folder: &Path, xml: &str) -> Result<(), String> {
         .and_then(|_| fs::write(&file, xml))
         .map_err(|e| format!("Unable to save the build: {e}"))?;
     set_changed_slots(folder, &[])
-}
-
-/// Copies a build from where older versions kept it, along with the file's date.
-pub fn adopt_build(folder: &Path, old: &Path) -> Result<(), String> {
-    let file = build_file(folder);
-    fs::create_dir_all(file.parent().unwrap())
-        .and_then(|_| fs::copy(old, &file))
-        .map(drop)
-        .map_err(|e| format!("Unable to save the build: {e}"))
 }
 
 fn changed_file(folder: &Path) -> PathBuf {
