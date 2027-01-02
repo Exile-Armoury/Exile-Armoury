@@ -12,6 +12,8 @@ Copy an item in game to see whether it improves your build and what it is worth.
 
 [**Download**](#download) · [Getting started](#getting-started) · [User guide](docs/guide.md) · [Get involved](#get-involved) · [Report a problem](https://github.com/exile-armoury/exile-armoury/issues/new/choose)
 
+<img src="docs/images/overview.jpg" alt="Price checked uniques in Exile Armoury, with the overlay showing what Headhunter sells for">
+
 </div>
 
 ## Features

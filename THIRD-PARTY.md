@@ -38,7 +38,7 @@ SOFTWARE.
 
 ## RePoE
 
-Item pictures, their locations and the keyword definitions come from [RePoE](https://github.com/repoe-fork/repoe). The game content is (c) Grinding Gear Games.
+Item pictures, their locations and the keyword definitions come from [RePoE](https://github.com/repoe-fork/repoe). The game content, such as the item art in `docs/images`, is (c) Grinding Gear Games.
 
 ```text
 Copyright (c) 2016 brather1ng
