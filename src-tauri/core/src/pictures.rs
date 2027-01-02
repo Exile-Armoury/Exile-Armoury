@@ -33,9 +33,14 @@ fn known_type(name: &str) -> Option<&'static (&'static str, &'static str)> {
     exact.or_else(inside)
 }
 
-/// The game's own name for the picture of an item type.
+/// The game's own name for the picture of an item type, or of currency the trade site doesn't have.
 pub fn type_picture(name: &str) -> Option<&'static str> {
-    known_type(name).map(|(_, file)| *file)
+    // Only by its whole name: "Gold" is in the names of other items too.
+    let currency = || {
+        rows(include_str!("../data/currency.tsv"))
+            .find_map(|(other, file)| (other == name).then_some(file))
+    };
+    known_type(name).map(|(_, file)| *file).or_else(currency)
 }
 
 /// The type in an item's name, for what `mods::base_name` doesn't have, such as jewels and waystones.
@@ -78,6 +83,22 @@ mod tests {
             Some(ring)
         );
         assert_eq!(type_picture("Test Loop"), None);
+    }
+
+    #[test]
+    fn knows_the_pictures_the_trade_site_leaves_out() {
+        for name in [
+            "Dialla's Desire",
+            "Ultimate Life Flask",
+            "Soul Core of Vizoma",
+            "Greater Tempered Rune",
+            "Djinn Barya",
+            "Gold",
+        ] {
+            assert!(type_picture(name).is_some(), "{name}");
+        }
+        assert_eq!(type_picture("Test Gold Loop"), None);
+        assert_eq!(type_name("Gold"), None, "it isn't gear");
     }
 
     #[test]
