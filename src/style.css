@@ -1095,6 +1095,10 @@ h2 {
 }
 
 /* An unidentified unique's, once it is known. */
+/* The price from the trade site, under the one from poe.ninja. */
+.prices > .answer + .answer {
+  margin-top: 12px;
+}
 .prices > .prices {
   margin: 0;
   padding: 0;
@@ -1337,7 +1341,8 @@ h2 {
   box-sizing: border-box;
   width: 33rem;
 }
-.popup .prices {
+/* Not the one inside it, for an unidentified unique. */
+.popup #report > .prices {
   overflow-y: auto;
 }
 /* Every listing's details, on top of each other over the item's card. */
