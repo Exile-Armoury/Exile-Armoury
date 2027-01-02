@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.8.2
 
 - Price checks of uniques now have **Unidentified**, to compare an unidentified unique with others like it. Turn it off to see the modifiers it could have.
 - When an unidentified item could be several uniques, prices now appear after you select which one it is.
 - Price checks now show what each modifier of a unique can roll.
 - Unidentified uniques with a runic item type are no longer mistaken for the plain type.
+- Added pictures for runes, omens and other currency that had none.
 
 ## 0.8.1
 
