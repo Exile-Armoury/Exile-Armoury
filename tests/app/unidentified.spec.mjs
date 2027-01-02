@@ -34,6 +34,9 @@ test("an unidentified unique is picked by its picture, then priced", async ({ ap
 
   await overlay.getByRole("button", { name: "Search", exact: true }).click();
   await expect(card.locator(".checked strong")).toHaveCount(2);
+  // Only the panel around both prices can scroll.
+  const scrollbar = overlay.locator(".prices .prices").evaluate((panel) => panel.offsetWidth - panel.clientWidth);
+  expect(await scrollbar).toBe(0);
   const [query] = sites.queries;
   expect([query.name, query.type]).toEqual(["Costly Belt", "Heavy Belt"]);
   expect(query.filters.misc_filters.filters.identified).toEqual({ option: "true" });
