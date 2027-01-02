@@ -13,7 +13,7 @@ const before = [
     prices: [
       {
         at: Date.now() - 3 * 3_600_000,
-        prices: [[exalted(20), exalted(25)]],
+        prices: [exalted(23)],
         search: {
           league,
           total: 12,
@@ -119,7 +119,6 @@ test.describe("after a restart", () => {
     const cards = main.locator("#cards .small");
     await expect(cards).toHaveCount(2);
     await expect(cards.first()).toContainText("Test Bow");
-    // Versions up to 0.5.4 saved a range.
     await expect(cards.nth(1)).toContainText("~23 Exalted Orbs");
     await cards.nth(1).click();
     const log = main.locator("#history .side .checked");

@@ -9,9 +9,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
-    /// Settings saved by 0.1.3 and earlier may say "auto", which is gone.
     #[default]
-    #[serde(alias = "auto")]
     Popup,
     Both,
     Window,
@@ -38,31 +36,11 @@ pub enum TextSize {
     Large,
 }
 
-/// Slots changed since the build was made, as versions up to 0.3.0 kept them. They only count for
-/// the version of the build they were added to. Now `data::changed_slots`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Swapped {
-    pub build_saved: u64,
-    pub slots: Vec<String>,
-}
-
-impl Swapped {
-    fn is_empty(&self) -> bool {
-        self.slots.is_empty()
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     /// Where gear is saved. The app's own folder if this isn't set.
     pub data_folder: Option<PathBuf>,
-    /// The build imported by 0.3.0 or earlier, until `move_build` puts it in the data folder.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pob_build: Option<PathBuf>,
-    #[serde(skip_serializing_if = "Swapped::is_empty")]
-    pub swapped: Swapped,
     pub mode: Mode,
     /// Compare copied items with the player's gear.
     pub compare: bool,
@@ -89,8 +67,6 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             data_folder: None,
-            pob_build: None,
-            swapped: Swapped::default(),
             mode: Mode::Popup,
             compare: true,
             price_check: true,

@@ -8,7 +8,7 @@ use crate::{system, App};
 use armoury_core::{encode, estimate, listed_item, Choice, Listed, Search};
 use reqwest::header::HeaderMap;
 use reqwest::{RequestBuilder, StatusCode};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::fs;
@@ -435,25 +435,6 @@ fn rounded(amount: f64) -> f64 {
         10f64.powf(1.0 - amount.log10().floor())
     };
     (amount * places).round() / places
-}
-
-/// Prices as History saves them. Versions up to 0.5.4 saved the lowest and highest instead of one.
-pub fn read_saved<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Amount>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Saved {
-        One(Amount),
-        Range(Amount, Amount),
-    }
-    let one = |saved| match saved {
-        Saved::One(amount) => amount,
-        Saved::Range(low, high) => Amount {
-            amount: rounded((low.amount + high.amount) / 2.0),
-            ..low
-        },
-    };
-    let saved: Vec<Saved> = Vec::deserialize(from)?;
-    Ok(saved.into_iter().map(one).collect())
 }
 
 /// Marks the player's own listings and those that are too cheap, and estimates the price
