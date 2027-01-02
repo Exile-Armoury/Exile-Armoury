@@ -4,7 +4,7 @@ A desktop toolkit for Path of Exile 2, on Windows and macOS: Tauri 2, Rust, and 
 
 ## Starting out
 
-- `main` is the only long-lived branch, and always ready to release. Work on a short branch from the newest `main`, with one change in each. Check `git status`, `git log` and the open pull requests first: another assistant may have left work there.
+- `main` is the only long-lived branch, and always ready to release. Work on a short branch from the newest `main`, with one change in each. Close out a branch before starting the next: get it merged, or ask the maintainer what to do with it. Don't leave finished branches waiting. Check `git status`, `git log` and the open pull requests first: another assistant may have left work there.
 - Open a pull request, and squash it into `main` once its tests pass and the maintainer agrees. Its title becomes the commit, so write it as one. Then delete the branch.
 - Keep an unfinished feature switched off in `main`, instead of on a long branch.
 - `prices.yml` runs from `main`, so a change to it or to `scripts/prices.mjs` goes live once merged.
