@@ -79,7 +79,11 @@ macro_rules! re {
 }
 
 re!(NUMBER, r"[+-]?(?:\d+(?:\.\d+)?|#)");
-re!(RANGED, r"[\d.]+\(([\d.]+)-([\d.]+)\)");
+re!(RANGED, r"[\d.]+\((-?[\d.]+)-(-?[\d.]+)\)");
+// The same in a modifier that isn't rolled yet: "+(40-60) to maximum Life".
+re!(UNROLLED, r"\(-?[\d.]+-(-?[\d.]+)\)");
+/// What the collected prices add to a modifier that only some of a unique have.
+const SOMETIMES: &str = " (not always)";
 // What buyers usually look for. The rest start switched off, so they don't narrow the search.
 re!(
     WANTED,
@@ -256,6 +260,22 @@ fn tier_of(m: &Modifier, value: impl Fn(&str) -> Option<f64>) -> Option<(f64, f6
     Some((first.min(last), first.max(last)))
 }
 
+/// See `Filter::ranges`.
+fn ranges(m: &Modifier) -> Vec<(f64, f64)> {
+    let ranged = m.ranged.as_deref().unwrap_or_default();
+    let each = RANGED.captures_iter(ranged).map(|c| {
+        // "-6(12-6)%" rolls from -12 to -6.
+        let sign = match ranged[..c.get(0).unwrap().start()].ends_with('-') {
+            true => -1.0,
+            false => 1.0,
+        };
+        let (a, b) = (number(&c[1]) * sign, number(&c[2]) * sign);
+        // The game writes some the other way around.
+        (a.min(b), a.max(b))
+    });
+    each.filter(|(low, high)| low < high).collect()
+}
+
 /// What a modifier adds to total elemental resistance, if that is all it does.
 fn elemental_resistance(text: &str) -> Option<f64> {
     let c = RESISTANCE.captures(text)?;
@@ -394,6 +414,8 @@ pub struct Filter {
     pub minimums: BTreeMap<&'static str, f64>,
     /// The lowest and highest roll of the modifier's tier, if that is known.
     pub tier: Option<(f64, f64)>,
+    /// What each number in it can roll, for uniques. Leaves out those that are always the same.
+    pub ranges: Vec<(f64, f64)>,
     /// The tier of each modifier in it, if known.
     pub levels: Vec<Level>,
     /// The kind of modifier, to show it in the same order as the item does.
@@ -472,6 +494,9 @@ pub struct Search {
     /// How many of the counted filters an item needs. All of them would find almost nothing.
     pub need: usize,
     pub listings: Listings,
+    /// What an unidentified unique could have: each modifier, and whether it is implicit. Their
+    /// filters are only there after `could_have`.
+    pub possible: Vec<(String, bool)>,
     /// Asks for the modifiers a sum adds up instead of the sum, unless that has a limit. Items need
     /// all of them. Otherwise any roll of Fire Resistance would find Cold Resistance too.
     #[serde(skip)]
@@ -502,6 +527,8 @@ pub struct Choice {
     pub filters: Vec<(bool, Option<f64>, Option<f64>, bool)>,
     pub need: usize,
     pub listings: Listings,
+    /// See `Search::possible`.
+    pub possible: Vec<(String, bool)>,
     pub same_modifiers: bool,
 }
 
@@ -513,6 +540,7 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         max: None,
         minimums: BTreeMap::new(),
         tier: None,
+        ranges: vec![],
         levels: vec![],
         kind: Kind::Other,
         on: true,
@@ -681,7 +709,9 @@ fn modifiers(item: &Item) -> Vec<Filter> {
                 .iter()
                 .filter_map(|id| FRACTURED.get(*id).copied())
                 .collect();
-            let fractured = (!fracture.is_empty()).then_some(m.fractured);
+            // The game can't fracture uniques.
+            let can = !fracture.is_empty() && (m.fractured || item.rarity != Rarity::Unique);
+            let fractured = can.then_some(m.fractured);
             // The numbers on different lines have nothing to do with each other.
             let one = !m.text.contains('\n') || stat.counted.matches('#').count() == 1;
             // With "an additional", there is no number to compare.
@@ -692,6 +722,11 @@ fn modifiers(item: &Item) -> Vec<Filter> {
             };
             let new = Filter {
                 tier: tier_of(m, |text| rolled(text, site).flatten()).filter(|_| one),
+                ranges: if item.rarity == Rarity::Unique {
+                    ranges(m)
+                } else {
+                    vec![]
+                },
                 levels: levels([m]),
                 kind: m.kind,
                 on: fractured == Some(true)
@@ -779,26 +814,12 @@ fn corrupted(item: &Item) -> bool {
     item.extras.marks.iter().any(|m| m.ends_with("Corrupted"))
 }
 
-/// Item level, quality, sockets, its type and what was done to it. Only what it has.
+/// Its type and rarity, what was done to it, then its item level, sockets and quality. Only what it
+/// has, and in the order the app shows them.
 fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>) -> Vec<Filter> {
     let extras = &item.extras;
     let normal = item.rarity == Rarity::Normal;
     let mut found = vec![];
-    if extras.level > 0.0 {
-        // It only matters for crafting, which is what normal items are for.
-        let level = Some(extras.level);
-        let on = normal && !is_waystone(item);
-        found.push(option("Item Level", level, on, Place::Type, "ilvl"));
-    }
-    if quality > 0.0 {
-        let quality = Some(quality);
-        found.push(option("Quality", quality, false, Place::Type, "quality"));
-    }
-    if extras.sockets > 0 {
-        let (value, on) = (Some(extras.sockets as f64), normal);
-        let (id, text) = ("rune_sockets", format!("Sockets {}", extras.sockets));
-        found.push(option(&text, value, on, Place::Equipment, id));
-    }
     if let Some(base) = base.filter(|_| category.is_some()) {
         found.push(option(
             &format!("Base: {base}"),
@@ -820,6 +841,17 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
         let text = format!("Rarity: {name}");
         found.push(option(&text, None, true, Place::Rarity, id));
     }
+    if item.rarity == Rarity::Unique {
+        // Some buy them unidentified, for a chance at better rolls.
+        let on = item.unidentified;
+        found.push(option(
+            "Unidentified",
+            None,
+            on,
+            Place::Misc(false),
+            "identified",
+        ));
+    }
     if corrupted(item) {
         let place = Place::Misc(true);
         found.push(option("Corrupted", None, true, place, "corrupted"));
@@ -833,7 +865,31 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
             found.push(option(mark, None, true, Place::Misc(true), id));
         }
     }
+    if extras.level > 0.0 {
+        // It only matters for crafting, which is what normal items are for.
+        let level = Some(extras.level);
+        let on = normal && !is_waystone(item);
+        found.push(option("Item Level", level, on, Place::Type, "ilvl"));
+    }
+    if extras.sockets > 0 {
+        let (value, on) = (Some(extras.sockets as f64), normal);
+        let (id, text) = ("rune_sockets", format!("Sockets {}", extras.sockets));
+        found.push(option(&text, value, on, Place::Equipment, id));
+    }
+    if quality > 0.0 {
+        let quality = Some(quality);
+        found.push(option("Quality", quality, false, Place::Type, "quality"));
+    }
     found
+}
+
+/// The text of a modifier that isn't rolled yet, with a # for each number that will be.
+fn unrolled(m: &Modifier) -> String {
+    let ranged = m.ranged.as_deref().unwrap_or(&m.text);
+    let text = RANGED.replace_all(ranged, |c: &Captures| {
+        if c[1] == c[2] { &c[1] } else { "#" }.to_string()
+    });
+    text.into_owned()
 }
 
 impl Search {
@@ -846,12 +902,13 @@ impl Search {
         let mut filters = vec![option("Area Level", Some(level), true, place, "area_level")];
         if let Some(hint) = extras.hint {
             let (text, place) = (format!("Hint: {hint}"), Place::Hint(hint));
-            filters.push(option(&text, None, true, place, "ultimatum_hint"));
+            filters.insert(0, option(&text, None, true, place, "ultimatum_hint"));
         }
         Some(Self {
             filters,
             need: 0,
             listings: Listings::default(),
+            possible: vec![],
             same_modifiers: false,
             without: vec![],
             name: None,
@@ -921,6 +978,7 @@ impl Search {
             // Up to three are few enough to want them all.
             need: on - on / 4,
             listings: Listings::default(),
+            possible: vec![],
             same_modifiers: false,
             without: missing(item),
             name: name.filter(|_| unique).map(str::to_string),
@@ -938,6 +996,55 @@ impl Search {
     /// For text copied from the game.
     pub fn of(text: &str) -> Option<Self> {
         Self::new(&parse_item(text)?)
+    }
+
+    /// Adds what an unidentified unique could have, to search for identified ones with it.
+    pub fn could_have(&mut self, text: &str, possible: &[(String, bool)]) {
+        let Some(mut item) = parse_item(text).filter(|item| item.unidentified) else {
+            return;
+        };
+        let unrolled_mods = possible.iter().map(|(text, implicit)| {
+            let text = text.trim_end_matches(SOMETIMES);
+            Modifier {
+                // The highest is never below zero, so it reads like one that was rolled.
+                text: UNROLLED.replace_all(text, "$1").into_owned(),
+                ranged: Some(UNROLLED.replace_all(text, "$1$0").into_owned()),
+                kind: if *implicit {
+                    Kind::Implicit
+                } else {
+                    Kind::Unique
+                },
+                fractured: false,
+                part: None,
+                tier: None,
+                tiers: None,
+            }
+        });
+        item.mods = unrolled_mods.collect();
+        for m in joined(&item) {
+            item.mods = vec![m.clone()];
+            // Those the site can't search for are still worth knowing about.
+            let only_text = || Filter {
+                kind: m.kind,
+                counted: false,
+                ranges: ranges(&m),
+                ..filter("", None, vec![])
+            };
+            let mut new = modifiers(&item).pop().unwrap_or_else(only_text);
+            // The game already shows some of them.
+            if self.filters.iter().any(|f| f.counted && f.ids == new.ids) {
+                continue;
+            }
+            new.on = false;
+            new.min = None;
+            if new.ranges.is_empty() {
+                new.value = None; // always the same
+            }
+            new.text = unrolled(&m);
+            self.filters.push(new);
+        }
+        self.filters.sort_by_key(|f| (f.option, f.kind));
+        self.possible = possible.to_vec();
     }
 
     /// Sets every minimum to one of `minimums`.
@@ -1134,6 +1241,7 @@ fn gzip(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::market::{name_unique, unidentified_base, Market};
 
     fn close(text: &str) -> Search {
         let mut search = Search::of(text).unwrap();
@@ -1601,11 +1709,139 @@ mod tests {
         let mut belt = Search::of("Item Class: Belts\nRarity: Unique\nMeginord's Girdle\nRawhide Belt\n--------\nItem Level: 81\n--------\n{ Implicit Modifier — Life }\n36(30-40)% increased Life Recovery from Flasks\n--------\n{ Unique Modifier — Attribute }\n+44(40-50) to Strength\n{ Unique Modifier }\n100% increased Flask Charges gained").unwrap();
         assert!(belt.filters.iter().all(|f| !f.on), "nothing is chosen yet");
         let rolls: Vec<_> = belt.filters.iter().map(|f| f.min).collect();
-        assert_eq!(rolls, [Some(36.0), Some(44.0), Some(100.0), Some(81.0)]);
+        assert_eq!(rolls[..3], [Some(36.0), Some(44.0), Some(100.0)]);
+        let ranges: Vec<_> = belt.filters.iter().map(|f| &f.ranges[..]).collect();
+        assert_eq!(ranges[..3], [&[(30.0, 40.0)][..], &[(40.0, 50.0)], &[]]);
         belt.filters[1].on = true;
         belt.need = 1;
         let strength = json!({ "id": "explicit.stat_4080418644", "value": { "min": 44.0 } });
         assert_eq!(belt.query()["stats"][0]["filters"], json!([strength]));
+    }
+
+    const UNKNOWN_BELT: &str = "Item Class: Belts\nRarity: Unique\nMeginord's Girdle\nRawhide Belt\n--------\nItem Level: 81\n--------\nUnidentified";
+
+    #[test]
+    fn unidentified_uniques_are_compared_with_others() {
+        let mut belt = Search::of(UNKNOWN_BELT).unwrap();
+        let q = belt.query();
+        assert_eq!(
+            (&q["name"], &q["type"]),
+            (&json!("Meginord's Girdle"), &json!("Rawhide Belt"))
+        );
+        let identified =
+            |q: &Value| q["filters"]["misc_filters"]["filters"]["identified"]["option"].clone();
+        assert_eq!(identified(&q), "false");
+        let tag = belt.filters.iter_mut().find(|f| f.text == "Unidentified");
+        tag.unwrap().on = false;
+        assert_eq!(identified(&belt.query()), "true");
+
+        // An identified one is not, until the player asks for it.
+        let known = UNKNOWN_BELT.replace("Unidentified", "+44 to Strength");
+        let mut belt = Search::of(&known).unwrap();
+        assert!(identified(&belt.query()).is_null());
+        let tag = belt.filters.iter_mut().find(|f| f.text == "Unidentified");
+        tag.unwrap().on = true;
+        assert_eq!(identified(&belt.query()), "false");
+        // Other rarities have no such filter.
+        let ring = search("Item Class: Rings\nRarity: Normal\nSapphire Ring\n--------\nItem Level: 80\n--------\nUnidentified");
+        assert!(identified(&ring).is_null());
+    }
+
+    #[test]
+    fn shows_what_an_unidentified_unique_could_have() {
+        let possible = [
+            ("(30-40)% increased Life Recovery from Flasks", true),
+            ("+(40-50) to Strength", false),
+            ("+(30-45)% to Cold Resistance (not always)", false),
+            ("100% increased Flask Charges gained", false),
+            ("Adds (1-3) to (5-8) Fire Damage to Attacks", false),
+            ("+(-30-30)% to Fire Resistance", false),
+            ("Made up, and worth (1-2) Mirrors", false),
+        ];
+        let possible = possible.map(|(text, implicit)| (text.to_string(), implicit));
+        let mut belt = Search::of(UNKNOWN_BELT).unwrap();
+        belt.could_have(UNKNOWN_BELT, &possible);
+        let shown: Vec<_> = belt.filters.iter().filter(|f| !f.option).collect();
+        let texts: Vec<_> = shown.iter().map(|f| f.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "#% increased Life Recovery from Flasks",
+                "+# to Strength",
+                "+#% to Cold Resistance",
+                "100% increased Flask Charges gained",
+                "Adds # to # Fire Damage to Attacks",
+                "+#% to Fire Resistance",
+                "Made up, and worth # Mirrors",
+            ]
+        );
+        let ranges: Vec<_> = shown.iter().map(|f| f.ranges.clone()).collect();
+        assert_eq!(
+            ranges,
+            [
+                vec![(30.0, 40.0)],
+                vec![(40.0, 50.0)],
+                vec![(30.0, 45.0)],
+                vec![],
+                vec![(1.0, 3.0), (5.0, 8.0)],
+                vec![(-30.0, 30.0)],
+                vec![(1.0, 2.0)],
+            ]
+        );
+        assert!(shown.iter().all(|f| !f.on && f.min.is_none()));
+        assert!(
+            shown[3].value.is_none(),
+            "always the same, so it has no limits"
+        );
+
+        let searchable: Vec<_> = shown.iter().map(|f| f.counted).collect();
+        assert_eq!(searchable, [true, true, true, true, true, true, false]);
+
+        belt.filters[1].on = true;
+        belt.filters[1].min = Some(46.0);
+        belt.filters[3].on = true;
+        belt.need = 2;
+        let strength = json!({ "id": "explicit.stat_4080418644", "value": { "min": 46.0 } });
+        let q = belt.query();
+        assert_eq!(q["stats"][0]["filters"][0], strength);
+        assert!(q["stats"][0]["filters"][1].get("value").is_none());
+    }
+
+    /// Names are more than plain letters: every kind of character in the game's own names.
+    #[test]
+    fn finds_uniques_and_currency_by_any_name() {
+        for (name, base) in [
+            ("Mjölner", "Torment Club"),
+            ("Mjölner", "Runemastered Torment Club"),
+            ("Against the Darkness", "Time-Lost Diamond"),
+            ("Berek's Grip", "Two-Stone Ring"),
+            ("Seven-League Step", "Featherweight Boots"),
+            ("The Knight-errant", "Mail Sabatons"),
+        ] {
+            let text = format!("Item Class: Rings\nRarity: Unique\n{base}\n--------\nItem Level: 80\n--------\nUnidentified");
+            let item = parse_item(&text).unwrap();
+            assert_eq!(unidentified_base(&item), Some(base));
+            let text = name_unique(&text, Some(name)).unwrap();
+            let item = parse_item(&text).unwrap();
+            assert!(Market::of(&item).unwrap().is(name, Some(base)), "{name}");
+            let search = Search::of(&text).unwrap();
+            let q = search.query();
+            assert_eq!((&q["name"], &q["type"]), (&json!(name), &json!(base)));
+            let address = search.address("Test League");
+            assert!(address.is_ascii(), "{address}");
+        }
+        for name in [
+            "Mórrigan's Insight",
+            "Oisín's Oath",
+            "Uul-Netol's Embrace",
+            "Raven-Touched Shard",
+        ] {
+            let text = format!(
+                "Item Class: Support Gems\nRarity: Currency\n{name}\n--------\nStack Size: 1/10"
+            );
+            let item = parse_item(&text).unwrap();
+            assert!(Market::of(&item).unwrap().is(name, None), "{name}");
+        }
     }
 
     #[test]
@@ -1668,6 +1904,7 @@ mod tests {
         assert_eq!(on[4], "+55% Elemental Resistance", "totals come last");
         assert!(ring.filters[4].sum && !ring.filters[0].sum);
         let choice = Choice {
+            possible: vec![],
             filters: vec![
                 (true, Some(60.0), Some(99.0), false),
                 (false, None, None, false),
@@ -1955,6 +2192,7 @@ mod tests {
         let filters = search.filters.iter().enumerate();
         let filters = filters.map(|(i, f)| (f.on || i == place, f.min, f.max, i == place));
         let choice = Choice {
+            possible: vec![],
             filters: filters.collect(),
             need: search.need,
             listings: search.listings,

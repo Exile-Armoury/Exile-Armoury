@@ -68,7 +68,12 @@ pub fn unidentified_base(item: &Item) -> Option<&str> {
     }
     Some(match item.name.split_once(", ") {
         Some((_, base)) => base, // the player said which one it is
-        None => base_name(&item.name).unwrap_or(&item.name),
+        // "Superior" isn't part of the type, but these are.
+        None => ["Runeforged ", "Runemastered "]
+            .iter()
+            .find_map(|word| Some(&item.name[item.name.find(word)?..]))
+            .or_else(|| base_name(&item.name))
+            .unwrap_or(&item.name),
     })
 }
 
@@ -121,7 +126,7 @@ mod tests {
             (&"Test Belt".into(), &"Heavy Belt".into())
         );
         let identified = &query["filters"]["misc_filters"]["filters"]["identified"];
-        assert_eq!(identified["option"], "true");
+        assert_eq!(identified["option"], "false");
         let other = super::name_unique(&named, Some("Other Belt")).unwrap();
         assert_eq!(other, named.replace("Test Belt", "Other Belt"));
         assert_eq!(super::name_unique(&other, None).unwrap(), belt);

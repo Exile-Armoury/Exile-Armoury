@@ -62,6 +62,7 @@ Select a league in **Settings** → **Price Checks**. Copying an item then also 
 | Item                                         | Search                                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Unique                                       | Name and type. Select the modifiers that matter to search for the item's exact rolls or better. |
+| Unidentified unique                          | Name and type, unidentified only. If it could be several uniques, select its picture first.     |
 | Magic or rare                                | Item type, rarity and commonly sought modifiers, each at the same tier or better                |
 | Normal                                       | Item type, rarity, item level, sockets and implicit modifiers                                   |
 | Waystone                                     | Tier and rarity                                                                                 |
@@ -84,6 +85,8 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 - **Item type**, such as **Sapphire Ring:** select it when the type itself is valuable. On by default for normal items, tablets, waystones and relics.
 - **Normal**, **Magic** or **Rare:** the item's own rarity. On by default, to find only items of the same rarity. Select it to find any rarity except unique, then select **Search**.
 - **Instant Buyout:** select it to change between instant buyout, in-person and both, then select **Search**. This applies to the current search only. The default is in **Settings**.
+- **Unidentified:** select it to find only unidentified uniques. On by default when yours is unidentified. Turn it off to see the modifiers it could have, and to select the ones you hope for.
+- **Range:** what each modifier of a unique can roll. Empty if it is always the same.
 - **Corrupted, mirrored, sanctified and fractured items:** excluded, unless the copied item is one. Corrupted, mirrored and sanctified items are compared only with others of the same kind.
 - **Search:** highlighted when the search has changed since the results were found.
 - **Values:** sets every minimum at once, except those you entered. Uniques and normal items only have **Exact Roll**.

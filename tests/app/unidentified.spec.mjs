@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { copy, expect, test } from "./app.mjs";
-import { currency, unidentified, unique } from "./items.mjs";
+import { currency, rolledUnique, unidentified, unique } from "./items.mjs";
 import { pictureAddress } from "./sites.mjs";
 
 test.use({ settings: { league: "Test League" } });
@@ -11,7 +11,7 @@ test("an unidentified unique is picked by its picture, then priced", async ({ ap
   await tab("history");
   copy(unidentified("Heavy Belt"));
   const choices = overlay.locator(".choice");
-  await expect(choices).toHaveText([/^Costly Belt.*Chaos|^Costly Belt.*Divine/, /^Cheap Belt/]);
+  await expect(choices).toHaveText(["Costly Belt", "Cheap Belt"]); // no prices yet
   await expect(overlay.locator(".prices")).toContainText("Select the picture that matches the item.");
   const pictures = choices.locator("> .picture img");
   await expect(pictures).toHaveCount(2);
@@ -39,7 +39,7 @@ test("an unidentified unique is picked by its picture, then priced", async ({ ap
   expect(await scrollbar).toBe(0);
   const [query] = sites.queries;
   expect([query.name, query.type]).toEqual(["Costly Belt", "Heavy Belt"]);
-  expect(query.filters.misc_filters.filters.identified).toEqual({ option: "true" });
+  expect(query.filters.misc_filters.filters.identified).toEqual({ option: "false" });
 
   // Another one starts over, because the prices were for the first.
   await overlay.getByRole("button", { name: "Change" }).click();
@@ -58,6 +58,79 @@ test("an unidentified unique is picked by its picture, then priced", async ({ ap
   expect(kept).toHaveLength(3);
   const downloads = sites.requests.filter((path) => /repoe/.test(path));
   expect(new Set(downloads).size).toBe(downloads.length);
+});
+
+test("what an unidentified unique could have can be searched for", async ({ app: { main, overlay, tab }, sites }) => {
+  await tab("history");
+  copy(unidentified("Heavy Belt"));
+  await overlay.locator(".choice").first().click();
+  const tag = overlay.getByRole("button", { name: "Unidentified", exact: true });
+  const boxes = overlay.locator(".filters input[type=checkbox]");
+  const search = overlay.getByRole("button", { name: "Search", exact: true });
+  await expect(tag).toHaveAttribute("aria-pressed", "true");
+  await expect(boxes).toHaveCount(0);
+  await expect(overlay.getByRole("button", { name: "Change" })).toHaveClass("primary");
+  await search.click();
+  await expect(overlay.locator(".prices").first()).toContainText("Cheapest Listings");
+  await expect(search).not.toHaveClass("primary");
+
+  await tag.click();
+  await expect(search).toHaveClass("primary");
+  await expect(overlay.locator(".filters label")).toHaveText([
+    "#% increased Stun Threshold",
+    "+# to maximum Life",
+    "+100 to Strength",
+  ]);
+  await expect(overlay.locator(".filters .range")).toHaveText(["20-30", "40-60", "", ""]);
+  // The site can't search for this one.
+  await expect(overlay.locator(".filters")).toContainText("Test modifier");
+  await expect(overlay.locator(".filters input[type=checkbox]:checked")).toHaveCount(0);
+  await expect(overlay.locator("[data-values]")).toHaveCount(0);
+
+  await overlay.getByLabel("+# to maximum Life", { exact: true }).check();
+  await overlay.getByLabel("Minimum: +# to maximum Life").click();
+  await overlay.getByLabel("Minimum: +# to maximum Life").fill("55");
+  await overlay.getByLabel("Minimum: +# to maximum Life").press("Enter");
+  await expect.poll(() => sites.queries.length).toBe(2);
+  const query = sites.queries[1];
+  expect(query.name).toBe("Costly Belt");
+  expect(query.filters.misc_filters.filters.identified).toEqual({ option: "true" });
+  expect(query.stats[0].filters).toEqual([{ id: "explicit.stat_3299347043", value: { min: 55 } }]);
+  await expect(main.locator("#history .side .checked")).toContainText("+# to maximum Life (55+)");
+
+  // An unidentified item has none of them.
+  await tag.click();
+  await expect(boxes).toHaveCount(0);
+  await tag.click();
+  await expect(overlay.locator(".filters input[type=checkbox]:checked")).toHaveCount(0);
+});
+
+test("an identified unique can be compared with unidentified ones", async ({ app: { overlay }, sites }) => {
+  copy(rolledUnique);
+  const tag = overlay.getByRole("button", { name: "Unidentified", exact: true });
+  const strength = overlay.getByLabel("+44 to Strength", { exact: true });
+  await expect(tag).toHaveAttribute("aria-pressed", "false");
+  await expect(overlay.locator(".filters .range")).toHaveText(["30-40", "40-50", ""]);
+  await strength.check();
+  await tag.click();
+  await expect(strength).not.toBeChecked();
+  await overlay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect.poll(() => sites.queries.length).toBe(1);
+  expect(sites.queries[0].filters.misc_filters.filters.identified).toEqual({ option: "false" });
+  await strength.check();
+  await expect(tag).toHaveAttribute("aria-pressed", "false");
+});
+
+test("names can have any letters", async ({ app: { overlay, folder }, sites }) => {
+  copy(unidentified("Torment Club"));
+  await expect(overlay.locator(".prices .title").first()).toContainText("Mjölner");
+  await expect(overlay.locator(".estimate")).toHaveText("3 Divine Orbs");
+  await expect.poll(() => readdirSync(join(folder, "pictures"))).toContain("2DItems-Belts-Mjolner.webp");
+  await overlay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect.poll(() => sites.queries.length).toBe(1);
+  expect(sites.queries[0].name).toBe("Mjölner");
+  const saved = JSON.parse(readFileSync(join(folder, "history.json"), "utf8"));
+  expect(saved[0].text).toContain("Mjölner");
 });
 
 test("the only possible unique is picked by itself", async ({ app: { overlay } }) => {
