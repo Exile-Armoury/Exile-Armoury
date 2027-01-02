@@ -1,0 +1,528 @@
+# League: HC Conquerors of Wraeclast. Updated: 2027-01-02 12:01 UTC. 1 Divine = 197 Exalted = 18.3 Chaos. Source: poe.ninja
+name	category	divine	exalted	change in 7 days (%)	traded (divine)	id	traded for
+Orb of Alchemy	Currency	0.00351	0.691	42	4.21	alch	exalted
+Exalted Orb	Currency	0.00508	1	-28	374	exalted	divine
+Ancient Infuser	Currency	0.23	45.3	417	1.92	ancient-infuser	exalted
+Divine Orb	Currency	1	197	-19	486	divine	chaos
+Orb of Annulment	Currency	0.447	87.9	24	94.7	annul	divine
+Architect's Orb	Currency	2.82	555	123	48	architects-orb	divine
+Artificer's Orb	Currency	0.00561	1.1	136	0.562	artificers	exalted
+Chaos Orb	Currency	0.0548	10.8	24	486	chaos	divine
+Glassblower's Bauble	Currency	0.00827	1.63	8	0.473	bauble	exalted
+Orb of Chance	Currency	0.0667	13.1	39	4.49	chance	exalted
+Arcanist's Etcher	Currency	0.00486	0.957	44	0.433	etcher	exalted
+Fracturing Orb	Currency	3.79	746	46	157	fracturing-orb	divine
+Greater Regal Orb	Currency	0.0241	4.74	91	1.59	greater-regal-orb	exalted
+Lesser Jeweller's Orb	Currency	0.00126	0.248	5	0.0254	lesser-jewellers-orb	exalted
+Perfect Chaos Orb	Currency	4.05	797	56	228	perfect-chaos-orb	divine
+Perfect Exalted Orb	Currency	3.37	663	33	245	perfect-exalted-orb	divine
+Perfect Jeweller's Orb	Currency	0.899	177	-35	72.8	perfect-jewellers-orb	divine
+Perfect Regal Orb	Currency	0.253	49.8	63	5.1	perfect-regal-orb	exalted
+Regal Orb	Currency	0.000751	0.148	-17	0.329	regal	exalted
+Armourer's Scrap	Currency	0.00883	1.74	31	10.7	scrap	exalted
+Vaal Armourer's Infuser	Currency	0.119	23.4	16	4.85	vaal-armourers-infuser	exalted
+Core Destabiliser	Currency	0.0998	19.6	-34	0.183	core-destabiliser	exalted
+Cryptic Key	Currency	0.437	86	31	6.33	cryptic-key	divine
+Crystallised Corruption	Currency	0.625	123	-37	1.67	crystallised-corruption	divine
+Kopec's Orb of Sacrifice	Currency	0.25	49.3	240	0.167	kopecs-orb-of-sacrifice	exalted
+Vaal Blacksmith's Infuser	Currency	0.235	46.3	-18	2.63	vaal-blacksmiths-infuser	exalted
+Orb of Augmentation	Currency	0.000534	0.105	29	0.295	aug	exalted
+Chance Shard	Currency	0.00381	0.75	115	0.0127	chance-shard	exalted
+Vaal Arcanist's Infuser	Currency	0.00508	1	1700	0.00593	vaal-arcanists-infuser	exalted
+Gemcutter's Prism	Currency	0.0246	4.85	5	10.3	gcp	exalted
+Greater Chaos Orb	Currency	0.15	29.6	11	36	greater-chaos-orb	divine
+Greater Exalted Orb	Currency	0.0688	13.5	11	14.9	greater-exalted-orb	exalted
+Greater Jeweller's Orb	Currency	0.0205	4.03	-22	2.41	greater-jewellers-orb	exalted
+Greater Orb of Augmentation	Currency	0.00233	0.458	121	0.276	greater-orb-of-augmentation	exalted
+Greater Orb of Transmutation	Currency	0.00385	0.758	44	0.517	greater-orb-of-transmutation	exalted
+Kamasa's Orb of Sacrifice	Currency	1	197	-50	0.167	kamasas-orb-of-sacrifice	divine
+Orb of Extraction	Currency	0.6	118	103	1.2	orb-of-extraction	exalted
+Perfect Orb of Augmentation	Currency	0.256	50.3	94	25.3	perfect-orb-of-augmentation	divine
+Perfect Orb of Transmutation	Currency	0.0485	9.54	45	1.49	perfect-orb-of-transmutation	exalted
+Orb of Transmutation	Currency	0.000143	0.0282	-32	0.0322	transmute	exalted
+Vaal Catalysing Infuser	Currency	1.85	364	85	12.3	vaal-catalysing-infuser	divine
+Vaal Orb	Currency	0.0231	4.55	27	14.3	vaal	exalted
+Vaal Cultivation Orb	Currency	1.59	313	-16	33.2	vaal-cultivation-orb	divine
+Blacksmith's Whetstone	Currency	0.00277	0.545	27	1.76	whetstone	exalted
+Scroll of Wisdom	Currency	0.0000169	0.00333	3	0.00254	wisdom	exalted
+Hinekora's Lock	Currency	220	43300	16	36.7	hinekoras-lock	divine
+Artificer's Shard	Currency	0.00508	1	-50	0.000847	artificers-shard	exalted
+An Audience with the King	Fragments	1.61	317	-6	24.2	an-audience-with-the-king	divine
+Breachlord Sac	Fragments	5.29	1040	-2	55.5	breachlord-sac	divine
+Call of the Shadows	Fragments	0.0265	5.21	21	0.441	call-of-the-shadows	exalted
+Cowardly Fate	Fragments	0.444	87.3	615	0.444	cowardly-fate	exalted
+Ancient Crisis Fragment	Fragments	2.72	535	45	24.5	ancient-crisis-fragment	divine
+Deadly Fate	Fragments	0.281	55.4	391	0.235	deadly-fate	exalted
+Faded Crisis Fragment	Fragments	3.09	608	37	39.7	faded-crisis-fragment	divine
+Kulemak's Invitation	Fragments	4.21	829	29	63.2	kulemaks-invitation	divine
+Origin Cradle	Fragments	1.21	238	-18	3.83	origin-cradle	divine
+Raven's Reflection	Fragments	4.64	913	11	57.2	ravens-reflection	divine
+Sevira's Second Signet	Fragments	3.89	766	176	42.2	seviras-second-signet	divine
+Sevira's Third Signet	Fragments	2.42	476	82	32.3	seviras-third-signet	divine
+Simulacrum	Fragments	8.22	1620	4	43.8	simulacrum	divine
+Head of the King	Fragments	3.13	616	36	40.7	head-of-the-king	divine
+Origin Core	Fragments	3.8	748	-1	3.17	origin-core	divine
+Origin Spark	Fragments	0.941	185	-22	2.67	origin-spark	divine
+Sevira's First Signet	Fragments	0.354	69.7	-71	2.83	seviras-first-signet	divine
+Shattered Triskelion	Fragments	0.199	39.2	642	1.13	shattered-triskelion	exalted
+Simulacrum Splinter	Fragments	0.0267	5.26	120	2.62	simulacrum-splinter	exalted
+Twilight Reliquary Key	Fragments	0.0514	10.1	305	0.6	twilight-reliquary-key	exalted
+Victorious Fate	Fragments	1	197	0	0.5	victorious-fate	divine
+Weathered Crisis Fragment	Fragments	2.73	537	43	18.7	weathered-crisis-fragment	divine
+Altered Collarbone	Abyssal Bones	0.384	75.5	94	1.6	altered-collarbone	exalted
+Amanamu's Gaze	Abyssal Bones	5.5	1080	74	3.67	amanamus-gaze	divine
+Ancient Collarbone	Abyssal Bones	2.55	502	160	42.5	ancient-collarbone	divine
+Ancient Rib	Abyssal Bones	4.43	872	49	85	ancient-rib	divine
+Ancient Jawbone	Abyssal Bones	5.76	1130	7	158	ancient-jawbone	divine
+Gnawed Jawbone	Abyssal Bones	0.0367	7.23	131	0.423	gnawed-jawbone	exalted
+Preserved Cranium	Abyssal Bones	0.26	51.2	135	2.95	preserved-cranium	exalted
+Preserved Jawbone	Abyssal Bones	0.0178	3.51	56	1.41	preserved-jawbone	exalted
+Tecrod's Gaze	Abyssal Bones	11.9	2330	-23	13.8	tecrods-gaze	divine
+Gnawed Collarbone	Abyssal Bones	0.0699	13.8	71	0.838	gnawed-collarbone	exalted
+Gnawed Rib	Abyssal Bones	0.0716	14.1	55	1.15	gnawed-rib	exalted
+Preserved Collarbone	Abyssal Bones	0.167	32.9	50	11.7	preserved-collarbone	exalted
+Preserved Rib	Abyssal Bones	0.0838	16.5	60	8.68	preserved-rib	exalted
+Kurgal's Gaze	Abyssal Bones	0.762	150	4	0.127	kurgals-gaze	exalted
+Uncut Skill Gem (Level 15)	Uncut Gems	0.014	2.75	240	0.0652	uncut-skill-gem-15	exalted
+Uncut Skill Gem (Level 19)	Uncut Gems	0.0659	13	33	1.41	uncut-skill-gem-19	exalted
+Uncut Spirit Gem (Level 12)	Uncut Gems	0.022	4.33	395	0.022	uncut-spirit-gem-12	exalted
+Uncut Spirit Gem (Level 18)	Uncut Gems	0.0827	16.3	276	0.551	uncut-spirit-gem-18	exalted
+Uncut Spirit Gem (Level 4)	Uncut Gems	0.0762	15	67	0.0254	uncut-spirit-gem-4	exalted
+Uncut Spirit Gem (Level 5)	Uncut Gems	0.0274	5.39	-67	0.00913	uncut-spirit-gem-5	chaos
+Uncut Spirit Gem (Level 19)	Uncut Gems	0.146	28.8	50	0.879	uncut-spirit-gem-19	exalted
+Uncut Skill Gem (Level 14)	Uncut Gems	0.00474	0.933	30	0.0119	uncut-skill-gem-14	exalted
+Uncut Skill Gem (Level 9)	Uncut Gems	0.012	2.36	71	0.0279	uncut-skill-gem-9	exalted
+Uncut Spirit Gem (Level 15)	Uncut Gems	0.0847	16.7	-3	0.0423	uncut-spirit-gem-15	exalted
+Uncut Skill Gem (Level 10)	Uncut Gems	0.0132	2.59	107	0.0373	uncut-skill-gem-10	exalted
+Uncut Skill Gem (Level 11)	Uncut Gems	0.0166	3.27	-43	0.061	uncut-skill-gem-11	exalted
+Uncut Skill Gem (Level 12)	Uncut Gems	0.00254	0.5	-23	0.00677	uncut-skill-gem-12	exalted
+Uncut Skill Gem (Level 13)	Uncut Gems	0.00254	0.5	-22	0.00762	uncut-skill-gem-13	exalted
+Uncut Skill Gem (Level 16)	Uncut Gems	0.00508	1	-34	0.00932	uncut-skill-gem-16	exalted
+Uncut Skill Gem (Level 17)	Uncut Gems	0.0068	1.34	34	0.0771	uncut-skill-gem-17	exalted
+Uncut Skill Gem (Level 18)	Uncut Gems	0.00127	0.249	-64	0.0517	uncut-skill-gem-18	exalted
+Uncut Skill Gem (Level 1)	Uncut Gems	0.0254	5	-57	0.0127	uncut-skill-gem-1	exalted
+Uncut Skill Gem (Level 20)	Uncut Gems	3.39	667	5	42.3	uncut-skill-gem-20	divine
+Uncut Skill Gem (Level 2)	Uncut Gems	0.00254	0.5	-46	0.000847	uncut-skill-gem-2	exalted
+Uncut Skill Gem (Level 3)	Uncut Gems	0.000847	0.167	-17	0.000847	uncut-skill-gem-3	exalted
+Uncut Skill Gem (Level 5)	Uncut Gems	0.00508	1	33	0.000847	uncut-skill-gem-5	exalted
+Uncut Skill Gem (Level 7)	Uncut Gems	0.0364	7.17	-10	0.109	uncut-skill-gem-7	exalted
+Uncut Spirit Gem (Level 10)	Uncut Gems	0.0711	14	-51	0.0356	uncut-spirit-gem-10	exalted
+Uncut Spirit Gem (Level 13)	Uncut Gems	0.0356	7	75	0.0296	uncut-spirit-gem-13	exalted
+Uncut Spirit Gem (Level 14)	Uncut Gems	0.192	37.7	-46	0.192	uncut-spirit-gem-14	chaos
+Uncut Spirit Gem (Level 16)	Uncut Gems	1	197	0	1	uncut-spirit-gem-16	divine
+Uncut Spirit Gem (Level 17)	Uncut Gems	0.0548	10.8	-60	0.0274	uncut-spirit-gem-17	chaos
+Uncut Spirit Gem (Level 20)	Uncut Gems	3.23	636	70	7	uncut-spirit-gem-20	divine
+Uncut Spirit Gem (Level 7)	Uncut Gems	0.0508	10	-4	0.00847	uncut-spirit-gem-7	exalted
+Uncut Spirit Gem (Level 8)	Uncut Gems	0.267	52.6	34	0.446	uncut-spirit-gem-8	exalted
+Uncut Spirit Gem (Level 9)	Uncut Gems	0.0102	2	-33	0.00339	uncut-spirit-gem-9	exalted
+Uncut Support Gem (Level 1)	Uncut Gems	0.00141	0.278	96	0.00423	uncut-support-gem-1	exalted
+Uncut Support Gem (Level 2)	Uncut Gems	0.00186	0.367	-18	0.00932	uncut-support-gem-2	exalted
+Uncut Support Gem (Level 3)	Uncut Gems	0.00944	1.86	17	0.044	uncut-support-gem-3	exalted
+Uncut Support Gem (Level 4)	Uncut Gems	0.0351	6.91	71	0.123	uncut-support-gem-4	exalted
+Uncut Support Gem (Level 5)	Uncut Gems	0.0146	2.88	-15	4.51	uncut-support-gem-5	exalted
+Uncut Skill Gem (Level 8)	Uncut Gems	0.0548	10.8	0	0.0274	uncut-skill-gem-8	chaos
+Uncut Skill Gem (Level 4)	Uncut Gems	0.00508	1	143	0.000847	uncut-skill-gem-4	exalted
+Ahn's Citadel	Lineage Support Gems	0.245	48.2	23	0.204	ahns-citadel	exalted
+Ailith's Chimes	Lineage Support Gems	0.272	53.5	81	0.181	ailiths-chimes	exalted
+Amanamu's Tithe	Lineage Support Gems	1.71	337	71	2	amanamus-tithe	divine
+Atziri's Impatience	Lineage Support Gems	0.152	30	-70	0.0508	atziris-impatience	exalted
+Bhatair's Vengeance	Lineage Support Gems	0.00847	1.67	-17	0.00423	bhatairs-vengeance	exalted
+Dominus' Grasp	Lineage Support Gems	0.231	45.5	-1	0.539	dominus-grasp	exalted
+Romira's Requital	Lineage Support Gems	0.148	29.1	77	0.32	romiras-requital	exalted
+Sevira's Devotion	Lineage Support Gems	0.452	89	493	0.0754	seviras-devotion	exalted
+Uhtred's Rite	Lineage Support Gems	0.11	21.7	-54	0.0551	uhtreds-rite	exalted
+Daresso's Passion	Lineage Support Gems	0.102	20.1	7	0.272	daressos-passion	exalted
+Arbiter's Ignition	Lineage Support Gems	4	787	115	1.33	arbiters-ignition	divine
+Atalui's Bloodletting	Lineage Support Gems	33.5	6600	68	61.5	ataluis-bloodletting	divine
+Atziri's Allure	Lineage Support Gems	8	1570	433	1.33	atziris-allure	divine
+Esh's Prowess	Lineage Support Gems	2.25	443	125	3	eshs-prowess	divine
+Garukhan's Resolve	Lineage Support Gems	1	197	-33	0.167	garukhans-resolve	divine
+Ixchel's Torment	Lineage Support Gems	1.33	262	33	0.667	ixchels-torment	divine
+Kalisa's Crescendo	Lineage Support Gems	1	197	0	0.333	kalisas-crescendo	divine
+Kurgal's Leash	Lineage Support Gems	0.033	6.5	29	0.011	kurgals-leash	exalted
+Medved's Felling	Lineage Support Gems	3.57	703	198	4.17	medveds-felling	divine
+Olroth's Hubris	Lineage Support Gems	1	197	0	0.167	olroths-hubris	divine
+Rakiata's Flow	Lineage Support Gems	12.4	2450	7	18.7	rakiatas-flow	divine
+Rigwald's Ferocity	Lineage Support Gems	54.3	10700	22	27.2	rigwalds-ferocity	divine
+Seraph's Heart	Lineage Support Gems	119	23400	110	19.8	seraphs-heart	divine
+Sione's Temper	Lineage Support Gems	1.44	283	-52	2.17	siones-temper	divine
+Uhtred's Exodus	Lineage Support Gems	32	6300	28	5.33	uhtreds-exodus	divine
+Uul-Netol's Embrace	Lineage Support Gems	188	37100	-3	94.2	uul-netols-embrace	divine
+Varashta's Blessing	Lineage Support Gems	1	197	0	0.167	varashtas-blessing	divine
+Vilenta's Propulsion	Lineage Support Gems	0.0254	5	-29	0.0127	vilentas-propulsion	exalted
+Xibaqua's Rending	Lineage Support Gems	1.67	329	67	0.833	xibaquas-rending	divine
+Xoph's Pyre	Lineage Support Gems	21.8	4290	-61	18.2	xophs-pyre	divine
+Zerphi's Infamy	Lineage Support Gems	2.54	500	-26	5.5	zerphis-infamy	divine
+Doedre's Undoing	Lineage Support Gems	2.78	547	-25	8.33	doedres-undoing	divine
+Einhar's Beastrite	Lineage Support Gems	0.114	22.5	34	0.0381	einhars-beastrite	exalted
+Esh's Radiance	Lineage Support Gems	23.5	4620	-24	7.83	eshs-radiance	divine
+Arakaali's Lust	Lineage Support Gems	0.0152	3	-31	0.00254	arakaalis-lust	exalted
+Oisín's Oath	Lineage Support Gems	0.0501	9.86	23	0.0584	oisins-oath	exalted
+Ratha's Assault	Lineage Support Gems	0.00508	1	-86	0.000847	rathas-assault	exalted
+Tangmazu's Thurible	Lineage Support Gems	0.445	87.5	119	0.148	tangmazus-thurible	exalted
+Greatwolf's Bane	Lineage Support Gems	3.5	689	250	1.17	greatwolfs-bane	divine
+Helbrym's Hide	Lineage Support Gems	0.00762	1.5	-54	0.00254	helbryms-hide	exalted
+Her Declaration	Lineage Support Gems	134	26300	74	112	her-declaration	divine
+Kaom's Madness	Lineage Support Gems	3.5	689	9	7	kaoms-madness	divine
+Khatal's Rejuvenation	Lineage Support Gems	36	7080	26	36	khatals-rejuvenation	divine
+Lundara's Gale	Lineage Support Gems	13.9	2730	46	16.2	lundaras-gale	divine
+Meginord's Pride	Lineage Support Gems	1	197	0	0.333	meginords-pride	divine
+Morgana's Tempest	Lineage Support Gems	0.0991	19.5	-15	0.0661	morganas-tempest	exalted
+Mórrigan's Insight	Lineage Support Gems	11.3	2230	6	5.67	mórrigans-insight	divine
+Silas' Hunger	Lineage Support Gems	43	8460	-16	7.17	silas-hunger	divine
+Styrn's Ferocity	Lineage Support Gems	5	984	-35	0.833	styrns-ferocity	divine
+Styrn's Mountain	Lineage Support Gems	1	197	0	0.167	styrns-mountain	divine
+Tacati's Ire	Lineage Support Gems	0.0356	7	180	0.00593	tacatis-ire	exalted
+Tasalio's Rhythm	Lineage Support Gems	0.124	24.5	-42	0.0415	tasalios-rhythm	exalted
+Tawhoa's Tending	Lineage Support Gems	0.0457	9	85	0.0229	tawhoas-tending	exalted
+Tecrod's Revenge	Lineage Support Gems	1.75	344	-16	1.17	tecrods-revenge	divine
+Trickster's Shard	Lineage Support Gems	3	590	100	1	tricksters-shard	divine
+Tul's Stillness	Lineage Support Gems	136	26800	194	22.7	tuls-stillness	divine
+Uhtred's Augury	Lineage Support Gems	13	2560	-22	2.17	uhtreds-augury	divine
+Uhtred's Constellation	Lineage Support Gems	1.8	354	80	1.5	uhtreds-constellation	divine
+Uhtred's Omen	Lineage Support Gems	1.8	354	-89	1.5	uhtreds-omen	divine
+Uruk's Smelting	Lineage Support Gems	0.165	32.4	39	0.932	uruks-smelting	exalted
+Vorana's Siege	Lineage Support Gems	23.1	4550	-21	80.8	voranas-siege	divine
+Atziri's Communion	Lineage Support Gems	90	17700	82	15	atziris-communion	divine
+Prototype Seventeen	Lineage Support Gems	3	590	200	0.5	prototype-seventeen	divine
+Sevira's Malice	Lineage Support Gems	0.102	20	-18	0.0169	seviras-malice	exalted
+Essence of Enhancement	Essences	0.0703	13.8	126	0.0703	essence-of-enhancement	exalted
+Essence of the Breach	Essences	0.174	34.3	29	0.931	essence-of-the-breach	exalted
+Greater Essence of Enhancement	Essences	0.0208	4.09	57	0.197	greater-essence-of-enhancement	exalted
+Greater Essence of Grounding	Essences	0.0202	3.97	23	0.249	greater-essence-of-grounding	exalted
+Greater Essence of Insulation	Essences	0.0274	5.39	-50	0.0639	greater-essence-of-insulation	chaos
+Greater Essence of Opulence	Essences	0.0797	15.7	101	0.664	greater-essence-of-opulence	exalted
+Greater Essence of Sorcery	Essences	0.00508	1	-32	0.00677	greater-essence-of-sorcery	exalted
+Greater Essence of the Body	Essences	0.0206	4.06	208	0.344	greater-essence-of-the-body	exalted
+Perfect Essence of Abrasion	Essences	0.0556	10.9	-15	0.158	perfect-essence-of-abrasion	exalted
+Perfect Essence of Battle	Essences	0.189	37.1	45	2.93	perfect-essence-of-battle	exalted
+Perfect Essence of Haste	Essences	0.082	16.1	6	0.0957	perfect-essence-of-haste	exalted
+Perfect Essence of Opulence	Essences	0.0566	11.1	34	0.0661	perfect-essence-of-opulence	exalted
+Greater Essence of Ruin	Essences	0.146	28.7	247	2.09	greater-essence-of-ruin	exalted
+Essence of Abrasion	Essences	0.268	52.8	101	0.447	essence-of-abrasion	exalted
+Essence of Alacrity	Essences	0.0559	11	267	0.00932	essence-of-alacrity	exalted
+Essence of Command	Essences	0.0949	18.7	31	0.0474	essence-of-command	exalted
+Essence of Grounding	Essences	0.065	12.8	7	0.152	essence-of-grounding	exalted
+Essence of Haste	Essences	0.0965	19	13	0.0161	essence-of-haste	exalted
+Essence of Horror	Essences	1.71	337	5	6	essence-of-horror	divine
+Essence of Hysteria	Essences	1.7	335	64	7.67	essence-of-hysteria	divine
+Essence of Insanity	Essences	0.256	50.3	94	0.256	essence-of-insanity	exalted
+Essence of Insulation	Essences	0.047	9.25	8	0.094	essence-of-insulation	exalted
+Essence of Sorcery	Essences	0.16	31.5	600	0.107	essence-of-sorcery	exalted
+Essence of Thawing	Essences	0.0661	13	17	0.044	essence-of-thawing	exalted
+Essence of the Abyss	Essences	0.0565	11.1	165	0.151	essence-of-the-abyss	exalted
+Essence of the Body	Essences	0.121	23.8	311	0.322	essence-of-the-body	exalted
+Essence of the Mind	Essences	0.00254	0.5	-50	0.000847	essence-of-the-mind	exalted
+Essence of Electricity	Essences	0.0711	14	27	0.0119	essence-of-electricity	exalted
+Essence of Ruin	Essences	0.188	37	197	0.094	essence-of-ruin	exalted
+Greater Essence of Alacrity	Essences	0.00915	1.8	260	0.00762	greater-essence-of-alacrity	exalted
+Greater Essence of Command	Essences	0.0203	4	-9	0.0847	greater-essence-of-command	exalted
+Greater Essence of Ice	Essences	0.00508	1	-26	0.00254	greater-essence-of-ice	exalted
+Lesser Essence of Alacrity	Essences	0.0102	2	100	0.00169	lesser-essence-of-alacrity	exalted
+Greater Essence of Abrasion	Essences	0.0209	4.12	-10	0.405	greater-essence-of-abrasion	exalted
+Greater Essence of Battle	Essences	0.00254	0.5	-21	0.00339	greater-essence-of-battle	exalted
+Greater Essence of Electricity	Essences	0.00953	1.87	92	0.0127	greater-essence-of-electricity	exalted
+Greater Essence of Haste	Essences	0.0194	3.83	-51	0.0745	greater-essence-of-haste	exalted
+Greater Essence of Seeking	Essences	0.0152	3	200	0.00508	greater-essence-of-seeking	exalted
+Greater Essence of Thawing	Essences	0.0269	5.29	17	0.17	greater-essence-of-thawing	exalted
+Greater Essence of the Infinite	Essences	0.0131	2.57	-14	0.0152	greater-essence-of-the-infinite	exalted
+Greater Essence of the Mind	Essences	0.00203	0.4	75	0.00169	greater-essence-of-the-mind	exalted
+Lesser Essence of Abrasion	Essences	0.0702	13.8	-10	0.129	lesser-essence-of-abrasion	exalted
+Lesser Essence of Enhancement	Essences	0.0737	14.5	254	0.0246	lesser-essence-of-enhancement	exalted
+Lesser Essence of Grounding	Essences	0.00762	1.5	173	0.00508	lesser-essence-of-grounding	exalted
+Lesser Essence of Haste	Essences	0.0373	7.33	-51	0.0186	lesser-essence-of-haste	exalted
+Lesser Essence of Insulation	Essences	0.00254	0.5	-75	0.000847	lesser-essence-of-insulation	exalted
+Lesser Essence of Ruin	Essences	0.00508	1	0	0.000847	lesser-essence-of-ruin	exalted
+Lesser Essence of Sorcery	Essences	0.0288	5.67	31	0.0144	lesser-essence-of-sorcery	exalted
+Lesser Essence of the Body	Essences	0.00508	1	-71	0.00847	lesser-essence-of-the-body	exalted
+Perfect Essence of Command	Essences	0.162	31.8	42	0.593	perfect-essence-of-command	exalted
+Perfect Essence of Electricity	Essences	0.0706	13.9	209	0.118	perfect-essence-of-electricity	exalted
+Perfect Essence of Enhancement	Essences	0.0781	15.4	206	0.351	perfect-essence-of-enhancement	exalted
+Perfect Essence of Flames	Essences	1	197	0	0.167	perfect-essence-of-flames	divine
+Perfect Essence of Grounding	Essences	0.0416	8.18	47	0.0762	perfect-essence-of-grounding	exalted
+Perfect Essence of Ice	Essences	0.0203	4	-8	0.00677	perfect-essence-of-ice	exalted
+Perfect Essence of Ruin	Essences	0.0254	5	-9	0.00423	perfect-essence-of-ruin	exalted
+Perfect Essence of Seeking	Essences	0.171	33.6	29	0.398	perfect-essence-of-seeking	exalted
+Perfect Essence of Sorcery	Essences	0.0191	3.75	-3	0.0254	perfect-essence-of-sorcery	exalted
+Perfect Essence of the Body	Essences	0.0203	4	90	0.00677	perfect-essence-of-the-body	exalted
+Perfect Essence of the Infinite	Essences	0.0373	7.33	13	0.0373	perfect-essence-of-the-infinite	exalted
+Perfect Essence of the Mind	Essences	0.0428	8.43	505	0.05	perfect-essence-of-the-mind	exalted
+Greater Essence of Flames	Essences	0.00508	1	100	0.000847	greater-essence-of-flames	exalted
+Atmohua's Soul Core of Retreat	Soul Cores	0.316	62.2	108	0.211	atmohuas-soul-core-of-retreat	exalted
+Jiquani's Soul Core of Munitions	Soul Cores	0.219	43.1	-89	0.0731	jiquanis-soul-core-of-munitions	chaos
+Soul Core of Jiquani	Soul Cores	3.43	675	58	12	soul-core-of-jiquani	divine
+Soul Core of Puhuarte	Soul Cores	0.318	62.5	4	0.583	soul-core-of-puhuarte	exalted
+Soul Core of Tacati	Soul Cores	0.381	75.1	80	4.7	soul-core-of-tacati	exalted
+Soul Core of Ticaba	Soul Cores	0.804	158	122	2.55	soul-core-of-ticaba	exalted
+Soul Core of Topotante	Soul Cores	0.0282	5.56	37	0.202	soul-core-of-topotante	exalted
+Topotante's Soul Core of Dampening	Soul Cores	0.493	97	125	0.0822	topotantes-soul-core-of-dampening	chaos
+Citaqualotl's Soul Core of Foulness	Soul Cores	0.304	59.8	215	0.304	citaqualotls-soul-core-of-foulness	exalted
+Atziri's Soul Core of Devotion	Soul Cores	1	197	-50	0.333	atziris-soul-core-of-devotion	divine
+Atziri's Soul Core of Vitality	Soul Cores	5.5	1080	38	5.5	atziris-soul-core-of-vitality	divine
+Jiquani's Soul Core of Abundance	Soul Cores	1	197	0	0.167	jiquanis-soul-core-of-abundance	divine
+Jiquani's Soul Core of Malediction	Soul Cores	7.75	1530	63	5.17	jiquanis-soul-core-of-malediction	divine
+Jiquani's Soul Core of Quaking	Soul Cores	7.75	1530	-30	10.3	jiquanis-soul-core-of-quaking	divine
+Soul Core of Azcapa	Soul Cores	0.806	159	19	1.34	soul-core-of-azcapa	exalted
+Soul Core of Citaqualotl	Soul Cores	0.211	41.5	64	1.65	soul-core-of-citaqualotl	exalted
+Atziri's Soul Core of Inoculation	Soul Cores	0.401	79	103	0.268	atziris-soul-core-of-inoculation	exalted
+Jiquani's Soul Core of Automation	Soul Cores	0.193	38	65	0.0644	jiquanis-soul-core-of-automation	exalted
+Quipolatl's Soul Core of Flow	Soul Cores	0.61	120	1614	0.203	quipolatls-soul-core-of-flow	exalted
+Soul Core of Zantipi	Soul Cores	0.354	69.7	469	0.354	soul-core-of-zantipi	exalted
+Jiquani's Soul Core of Radiance	Soul Cores	4.33	852	-4	2.17	jiquanis-soul-core-of-radiance	divine
+Jiquani's Soul Core of Rippling	Soul Cores	1	197	-40	0.167	jiquanis-soul-core-of-rippling	divine
+Jiquani's Soul Core of Severing	Soul Cores	12.5	2460	-23	4.17	jiquanis-soul-core-of-severing	divine
+Jiquani's Soul Core of Targeting	Soul Cores	0.0915	18	260	0.0152	jiquanis-soul-core-of-targeting	exalted
+Opiloti's Soul Core of Assault	Soul Cores	3.8	748	-68	3.17	opilotis-soul-core-of-assault	divine
+Raven-Touched Shard	Soul Cores	129	25400	-19	86.2	raven-touched-shard	divine
+Soul Core of Atmohua	Soul Cores	0.0565	11.1	-41	0.0754	soul-core-of-atmohua	exalted
+Soul Core of Cholotl	Soul Cores	0.131	25.8	66	0.109	soul-core-of-cholotl	exalted
+Soul Core of Opiloti	Soul Cores	0.0268	5.28	-5	0.21	soul-core-of-opiloti	exalted
+Soul Core of Quipolatl	Soul Cores	0.697	137	263	0.93	soul-core-of-quipolatl	exalted
+Soul Core of Tzamoto	Soul Cores	0.125	24.7	410	0.0627	soul-core-of-tzamoto	exalted
+Soul Core of Vizoma	Soul Cores	0.104	20.4	595	0.121	soul-core-of-vizoma	exalted
+Soul Core of Xopec	Soul Cores	0.0548	10.8	0	0.0183	soul-core-of-xopec	chaos
+Soul Core of Zalatl	Soul Cores	0.375	73.8	406	0.313	soul-core-of-zalatl	exalted
+Tacati's Soul Core of Affliction	Soul Cores	0.457	90	350	0.0762	tacatis-soul-core-of-affliction	exalted
+Tzamoto's Soul Core of Ferocity	Soul Cores	1.5	295	50	0.5	tzamotos-soul-core-of-ferocity	divine
+Xopec's Soul Core of Power	Soul Cores	0.313	61.7	-63	0.157	xopecs-soul-core-of-power	exalted
+Atziri's Soul Core of Alacrity	Soul Cores	0.406	80	-33	0.0678	atziris-soul-core-of-alacrity	exalted
+Xipocado's Soul Core of Dominion	Soul Cores	0.102	20	-62	0.0169	xipocados-soul-core-of-dominion	exalted
+Bat Idol	Idols	4.67	919	-28	7	bat-idol	divine
+Carved Majesty	Idols	11	2160	10	1.83	carved-majesty	divine
+Carved Mischief	Idols	2	394	-38	0.333	carved-mischief	divine
+Carved Tenacity	Idols	2	394	0	0.333	carved-tenacity	divine
+Bear Idol	Idols	0.3	59	217	0.55	bear-idol	exalted
+Boar Idol	Idols	0.0241	4.75	-74	0.0965	boar-idol	exalted
+Idol of Eeshta	Idols	1	197	0	0.333	idol-of-eeshta	divine
+Idol of the Martyr	Idols	0.148	29.2	41	0.124	idol-of-the-martyr	exalted
+Idol of the Sycophant	Idols	0.244	48.1	59	0.814	idol-of-the-sycophant	exalted
+Idol of Egrin	Idols	0.372	73.2	1	0.434	idol-of-egrin	exalted
+Idol of Maxarius	Idols	0.295	58	-24	0.491	idol-of-maxarius	exalted
+Idol of Ralakesh	Idols	44	8660	333	14.7	idol-of-ralakesh	divine
+Primate Idol	Idols	9	1770	366	6	primate-idol	divine
+Idol of Eramir	Idols	0.122	24	380	0.0203	idol-of-eramir	exalted
+Idol of Yeena	Idols	0.203	40	150	0.0678	idol-of-yeena	exalted
+Owl Idol	Idols	0.0428	8.43	-2	0.05	owl-idol	exalted
+Stoat Idol	Idols	0.168	33	93	0.112	stoat-idol	exalted
+Fox Idol	Idols	0.435	85.6	-23	0.58	fox-idol	exalted
+Hawk Idol	Idols	0.576	113	165	0.48	hawk-idol	exalted
+Idol of Alira	Idols	0.0965	19	46	0.0161	idol-of-alira	exalted
+Idol of Grold	Idols	0.152	30	3	0.0254	idol-of-grold	exalted
+Idol of Kraityn	Idols	1	197	0	0.167	idol-of-kraityn	divine
+Idol of Oak	Idols	0.2	39.4	97	0.167	idol-of-oak	exalted
+Idol of Silk	Idols	0.401	79	285	0.0669	idol-of-silk	exalted
+Idol of Sirrius	Idols	0.607	119	4	1.01	idol-of-sirrius	exalted
+Idol of the Pharisee	Idols	0.0356	7	-56	0.0178	idol-of-the-pharisee	exalted
+Idol of Thruldana	Idols	0.0752	14.8	-30	0.0627	idol-of-thruldana	exalted
+Ox Idol	Idols	0.0172	3.39	-88	0.163	ox-idol	exalted
+Panther Idol	Idols	0.122	24	8	0.0203	panther-idol	exalted
+Rabbit Idol	Idols	0.286	56.3	-39	0.859	rabbit-idol	exalted
+Snake Idol	Idols	0.0688	13.5	38	0.149	snake-idol	exalted
+Stag Idol	Idols	0.0264	5.2	-17	0.022	stag-idol	exalted
+Wolf Idol	Idols	0.0203	4	50	0.00339	wolf-idol	exalted
+Cat Idol	Idols	0.0288	5.67	62	0.0144	cat-idol	exalted
+Adept Rune	Runes	0.0102	2	-71	0.00169	adept-rune	exalted
+Aldur's Legacy	Runes	136	26800	11	113	aldurs-legacy	divine
+Ancient Rune of Decay	Runes	0.00508	1	-67	0.000847	ancient-rune-of-decay	exalted
+Ancient Rune of Shattering	Runes	0.122	24	380	0.0203	ancient-rune-of-shattering	exalted
+Ancient Rune of Splinters	Runes	0.0529	10.4	108	0.0881	ancient-rune-of-splinters	exalted
+Astrid's Creativity	Runes	1.65	325	-41	7.17	astrids-creativity	divine
+Betrayal of Aldur	Runes	1.5	295	50	0.5	betrayal-of-aldur	divine
+Body Rune	Runes	0.0909	17.9	135	0.136	body-rune	exalted
+Breath of Aldur	Runes	0.0762	15	-40	0.0127	breath-of-aldur	exalted
+Cadigan's Epiphany	Runes	1	197	-36	0.833	cadigans-epiphany	divine
+Courtesan Mannan's Rune of Cruelty	Runes	0.289	56.9	232	0.482	courtesan-mannans-rune-of-cruelty	exalted
+Craiceann's Rune of Warding	Runes	0.292	57.5	99	1.17	craiceanns-rune-of-warding	exalted
+Farrul's Rune of the Chase	Runes	0.121	23.9	-16	0.385	farruls-rune-of-the-chase	exalted
+Fenumus' Rune of Agony	Runes	0.361	71.1	100	1.51	fenumus-rune-of-agony	exalted
+Fenumus' Rune of Spinning	Runes	0.328	64.5	438	0.109	fenumus-rune-of-spinning	exalted
+Greater Resolve Rune	Runes	0.00774	1.52	-62	0.0271	greater-resolve-rune	exalted
+Inspiration Rune	Runes	0.0548	10.8	0	0.00913	inspiration-rune	chaos
+Masterwork Rune	Runes	0.408	80.3	76	10.8	masterwork-rune	exalted
+Saqawal's Rune of the Sky	Runes	0.166	32.6	-5	1.08	saqawals-rune-of-the-sky	exalted
+Storm Rune	Runes	0.0102	2	-61	0.0119	storm-rune	exalted
+Thane Grannell's Rune of Mastery	Runes	0.108	21.2	131	0.0898	thane-grannells-rune-of-mastery	exalted
+The Greatwolf's Rune of Willpower	Runes	0.297	58.4	24	0.693	the-greatwolfs-rune-of-willpower	exalted
+Uhtred's Sidereus	Runes	0.326	64.2	3	0.544	uhtreds-sidereus	exalted
+Countess Seske's Rune of Archery	Runes	0.22	43.3	34	0.771	countess-seskes-rune-of-archery	exalted
+Desert Rune	Runes	0.0426	8.38	28	0.0567	desert-rune	exalted
+Fenumus' Rune of Draining	Runes	0.8	157	-20	0.667	fenumus-rune-of-draining	divine
+Greater Rune of Leadership	Runes	2.5	492	-17	1.67	greater-rune-of-leadership	divine
+Iron Rune	Runes	0.0644	12.7	-17	0.258	iron-rune	exalted
+Kolr's Hunt	Runes	0.182	35.8	-63	0.182	kolrs-hunt	exalted
+Perfect Body Rune	Runes	3	590	0	2	perfect-body-rune	divine
+Serle's Triumph	Runes	1	197	0	0.667	serles-triumph	divine
+Ancient Rune of Witchcraft	Runes	0.142	28	388	0.119	ancient-rune-of-witchcraft	exalted
+Craiceann's Rune of Recovery	Runes	0.0394	7.75	41	0.0262	craiceanns-rune-of-recovery	exalted
+Glacial Rune	Runes	0.0142	2.8	-47	0.0237	glacial-rune	exalted
+Greater Adept Rune	Runes	0.00508	1	-79	0.0152	greater-adept-rune	exalted
+Greater Desert Rune	Runes	0.00941	1.85	67	0.169	greater-desert-rune	exalted
+Greater Robust Rune	Runes	0.0869	17.1	166	0.855	greater-robust-rune	exalted
+Greater Rune of Nobility	Runes	0.127	25	-72	0.0212	greater-rune-of-nobility	exalted
+Lesser Desert Rune	Runes	0.00821	1.62	8	0.0178	lesser-desert-rune	exalted
+Resolve Rune	Runes	0.0356	7	94	0.00593	resolve-rune	exalted
+Rune of Liberation	Runes	0.162	31.9	68	0.189	rune-of-acrobatics	exalted
+Rune of the Blossom	Runes	0.152	30	233	0.102	rune-of-the-blossom	exalted
+Thane Girt's Rune of Wildness	Runes	0.0203	4	-20	0.00339	thane-girts-rune-of-wildness	exalted
+Farrul's Rune of Grace	Runes	0.0267	5.25	-5	0.0178	farruls-rune-of-grace	exalted
+Farrul's Rune of the Hunt	Runes	0.198	39	14	0.992	farruls-rune-of-the-hunt	exalted
+Greater Body Rune	Runes	0.0549	10.8	2	2.01	greater-body-rune	exalted
+Greater Glacial Rune	Runes	0.0143	2.8	178	0.242	greater-glacial-rune	exalted
+Greater Inspiration Rune	Runes	0.0102	2	100	0.00508	greater-inspiration-rune	exalted
+Greater Iron Rune	Runes	0.0171	3.36	-17	1.56	greater-iron-rune	exalted
+Greater Mind Rune	Runes	0.00254	0.5	150	0.00169	greater-mind-rune	exalted
+Greater Rebirth Rune	Runes	0.00508	1	0	0.0144	greater-rebirth-rune	exalted
+Greater Rune of Alacrity	Runes	3.83	754	-19	3.83	greater-rune-of-alacrity	divine
+Greater Rune of Tithing	Runes	7	1380	600	1.17	greater-rune-of-tithing	divine
+Greater Stone Rune	Runes	0.00508	1	140	0.00254	greater-stone-rune	exalted
+Greater Storm Rune	Runes	0.0134	2.64	34	0.244	greater-storm-rune	exalted
+Hedgewitch Assandra's Rune of Wisdom	Runes	0.285	56.2	109	1.38	hedgewitch-assandras-rune-of-wisdom	exalted
+Katla's Gloom	Runes	0.203	40	-47	0.0678	katlas-gloom	exalted
+Lesser Adept Rune	Runes	0.0559	11	83	0.0186	lesser-adept-rune	exalted
+Lesser Body Rune	Runes	0.0497	9.77	636	0.364	lesser-body-rune	exalted
+Lesser Glacial Rune	Runes	0.0178	3.5	-21	0.0296	lesser-glacial-rune	exalted
+Lesser Iron Rune	Runes	0.0249	4.9	82	0.124	lesser-iron-rune	exalted
+Lesser Resolve Rune	Runes	0.00508	1	0	0.00677	lesser-resolve-rune	exalted
+Lesser Robust Rune	Runes	0.0694	13.7	-2	0.0694	lesser-robust-rune	exalted
+Lesser Storm Rune	Runes	0.0387	7.62	342	0.0838	lesser-storm-rune	exalted
+Mind Rune	Runes	0.00508	1	100	0.000847	mind-rune	exalted
+Passion of Aldur	Runes	0.101	19.9	-11	0.118	passion-of-aldur	exalted
+Perfect Desert Rune	Runes	1	197	-50	0.167	perfect-desert-rune	divine
+Perfect Iron Rune	Runes	3	590	66	1	perfect-iron-rune	divine
+Robust Rune	Runes	0.00508	1	-93	0.00339	robust-rune	exalted
+Rune of Culmination	Runes	0.0356	7	-22	0.00593	rune-of-culmination	exalted
+Rune of Foundations	Runes	1.08	213	8	2.17	rune-of-foundations	divine
+Rune of Reach	Runes	0.117	23	23	0.0584	rune-of-reach	exalted
+Rune of Renown	Runes	0.148	29.1	-21	0.271	rune-of-renown	exalted
+Rune of the Hunt	Runes	0.204	40.1	181	0.238	rune-of-the-hunt	exalted
+Rune of the Prism	Runes	0.147	29	278	0.147	rune-of-the-prism	exalted
+Rune of Vitality	Runes	0.113	22.3	26	0.0754	rune-of-vitality	exalted
+Saqawal's Rune of Erosion	Runes	0.0728	14.3	-2	0.0364	saqawals-rune-of-erosion	exalted
+Saqawal's Rune of Memory	Runes	0.0864	17	113	0.0144	saqawals-rune-of-memory	exalted
+The Greatwolf's Rune of Claws	Runes	0.16	31.5	115	0.0534	the-greatwolfs-rune-of-claws	exalted
+Warding Rune of Disintegration	Runes	0.0991	19.5	-33	0.0661	warding-rune-of-disintegration	exalted
+Warding Rune of Equinox	Runes	0.0186	3.67	16	0.00932	warding-rune-of-equinox	exalted
+Warding Rune of Heart	Runes	0.0508	10	32	0.00847	warding-rune-of-heart	exalted
+Warding Rune of Reinforcement	Runes	0.0406	8	60	0.0203	warding-rune-of-reinforcement	exalted
+Ancient Rune of the Horde	Runes	0.107	21	62	0.0356	ancient-rune-of-the-horde	exalted
+Greater Ward Rune	Runes	0.0356	7	-9	0.00593	greater-ward-rune	exalted
+Omen of Abyssal Echoes	Omens	3.76	740	11	332	omen-of-abyssal-echoes	divine
+Omen of Refreshment	Omens	0.0143	2.81	-30	0.0644	omen-of-refreshment	exalted
+Omen of Sinistral Annulment	Omens	5.46	1070	66	81	omen-of-sinistral-annulment	divine
+Omen of Sinistral Necromancy	Omens	0.338	66.6	45	10.7	omen-of-sinistral-necromancy	exalted
+Omen of Chance	Omens	16	3150	14	18.7	omen-of-chance	divine
+Omen of Dextral Annulment	Omens	6.61	1300	7	82.7	omen-of-dextral-annulment	divine
+Omen of Dextral Crystallisation	Omens	0.512	101	40	5.89	omen-of-dextral-crystallisation	exalted
+Omen of Dextral Erasure	Omens	5.43	1070	1	77.8	omen-of-dextral-erasure	divine
+Omen of Greater Exaltation	Omens	0.0328	6.45	58	5.36	omen-of-greater-exaltation	exalted
+Omen of Light	Omens	15.9	3130	42	401	omen-of-light	divine
+Omen of Sinistral Crystallisation	Omens	0.203	39.9	62	2.6	omen-of-sinistral-crystallisation	exalted
+Medved's Saga	Omens	0.394	77.5	62	3.81	medveds-saga	exalted
+Olroth's Saga	Omens	0.353	69.4	169	3.17	olroths-saga	exalted
+Omen of Bartering	Omens	0.0293	5.77	56	0.728	omen-of-bartering	exalted
+Omen of Catalysing Exaltation	Omens	0.0822	16.2	-64	1.47	omen-of-catalysing-exaltation	exalted
+Omen of Dextral Exaltation	Omens	0.102	20	135	3.96	omen-of-dextral-exaltation	exalted
+Omen of Dextral Necromancy	Omens	0.101	20	70	3.99	omen-of-dextral-necromancy	exalted
+Omen of Putrefaction	Omens	0.0607	11.9	7	1.36	omen-of-putrefaction	exalted
+Omen of Resurgence	Omens	0.0659	13	77	5.15	omen-of-resurgence	exalted
+Omen of Sanctification	Omens	0.604	119	33	1.11	omen-of-sanctification	exalted
+Omen of Sinistral Erasure	Omens	5.9	1160	72	69.8	omen-of-sinistral-erasure	divine
+Omen of Sinistral Exaltation	Omens	0.0507	9.98	52	1.62	omen-of-sinistral-exaltation	exalted
+Omen of the Ancients	Omens	0.0184	3.62	-38	0.558	omen-of-the-ancients	exalted
+Omen of the Blackblooded	Omens	0.0886	17.4	-50	0.413	omen-of-the-blackblooded	exalted
+Omen of the Blessed	Omens	0.316	62.1	60	3.16	omen-of-the-blessed	exalted
+Omen of the Liege	Omens	0.0158	3.11	38	0.124	omen-of-the-liege	exalted
+Omen of the Sovereign	Omens	0.00625	1.23	-67	0.0135	omen-of-the-sovereign	exalted
+Omen of Whittling	Omens	4.37	860	62	312	omen-of-whittling	divine
+Uhtred's Saga	Omens	0.346	68.1	78	1.61	uhtreds-saga	exalted
+Vorana's Saga	Omens	0.101	19.9	-9	0.32	voranas-saga	exalted
+Omen of Amelioration	Omens	0.00508	1	-25	0.00339	omen-of-amelioration	exalted
+Blazing Flux	Expedition	0.191	37.6	21	1.94	blazing-flux	exalted
+Chilling Flux	Expedition	0.236	46.4	29	2.71	chilling-flux	exalted
+Crackling Flux	Expedition	0.221	43.5	24	3.17	crackling-flux	exalted
+Void Flux	Expedition	0.383	75.4	69	2.17	void-flux	exalted
+Perfect Flux	Expedition	12.8	2510	-25	44.7	perfect-flux	divine
+Thaumaturgic Flux (Level 20)	Expedition	1	197	0	0.167	thaumaturgic-flux-20	divine
+Expedition Logbook	Expedition	0.227	44.7	-30	8.83	expedition-logbook	exalted
+Thaumaturgic Flux (Level 19)	Expedition	0.022	4.33	37	0.011	thaumaturgic-flux-19	exalted
+Ancient Concentrated Liquid Isolation	Liquid Emotions	1	197	-33	0.5	ancient-concentrated-liquid-isolation	divine
+Ancient Liquid Disgust	Liquid Emotions	0.00508	1	-75	0.000847	ancient-liquid-disgust	exalted
+Ancient Potent Liquid Contempt	Liquid Emotions	3.75	738	25	2.5	ancient-potent-liquid-contempt	divine
+Ancient Potent Liquid Ferocity	Liquid Emotions	0.191	37.5	53	0.0635	ancient-potent-liquid-ferocity	exalted
+Ancient Concentrated Liquid Suffering	Liquid Emotions	0.603	119	0	0.1	ancient-concentrated-liquid-suffering	chaos
+Diluted Liquid Ire	Liquid Emotions	0.00486	0.956	-22	0.129	diluted-liquid-ire	exalted
+Liquid Despair	Liquid Emotions	0.347	68.2	29	3.47	liquid-despair	exalted
+Liquid Envy	Liquid Emotions	0.0465	9.15	60	0.674	liquid-envy	exalted
+Liquid Paranoia	Liquid Emotions	0.0593	11.7	-21	0.445	liquid-paranoia	exalted
+Concentrated Liquid Fear	Liquid Emotions	1.5	295	6	6	concentrated-liquid-fear	divine
+Diluted Liquid Greed	Liquid Emotions	0.0117	2.3	-35	0.0898	diluted-liquid-greed	exalted
+Diluted Liquid Guilt	Liquid Emotions	0.00944	1.86	28	0.0551	diluted-liquid-guilt	exalted
+Ancient Concentrated Liquid Fear	Liquid Emotions	1	197	0	0.167	ancient-concentrated-liquid-fear	divine
+Ancient Potent Liquid Melancholy	Liquid Emotions	1	197	0	0.333	ancient-potent-liquid-melancholy	divine
+Concentrated Liquid Isolation	Liquid Emotions	12.6	2480	-6	88.3	concentrated-liquid-isolation	divine
+Concentrated Liquid Suffering	Liquid Emotions	4	787	3	24	concentrated-liquid-suffering	divine
+Potent Liquid Ferocity	Liquid Emotions	2.37	466	4	10.7	potent-liquid-ferocity	divine
+Ancient Liquid Despair	Liquid Emotions	0.175	34.5	126	0.0584	ancient-liquid-despair	exalted
+Liquid Disgust	Liquid Emotions	0.181	35.6	67	1.96	liquid-disgust	exalted
+Potent Liquid Contempt	Liquid Emotions	1	197	0	2	potent-liquid-contempt	divine
+Potent Liquid Melancholy	Liquid Emotions	0.199	39.2	-8	0.332	potent-liquid-melancholy	exalted
+Adaptive Catalyst	Catalysts	0.0546	10.7	133	3.68	adaptive-catalyst	exalted
+Breach Splinter	Catalysts	0.00123	0.242	8	0.44	breach-splinter	exalted
+Breachstone	Catalysts	0.983	193	-2	9.33	breachstone	divine
+Flesh Catalyst	Catalysts	0.146	28.7	202	14.4	flesh-catalyst	exalted
+Necrotic Catalyst	Catalysts	0.129	25.4	50	6.35	necrotic-catalyst	exalted
+Chayula's Catalyst	Catalysts	0.0727	14.3	-43	3.14	chayulas-catalyst	exalted
+Reaver Catalyst	Catalysts	0.173	34.1	32	12.8	reaver-catalyst	exalted
+Refined Carapace Catalyst	Catalysts	0.169	33.2	49	0.506	refined-carapace-catalyst	exalted
+Refined Necrotic Catalyst	Catalysts	0.833	164	405	1.53	refined-necrotic-catalyst	exalted
+Sibilant Catalyst	Catalysts	0.143	28.1	-22	5.79	sibilant-catalyst	exalted
+Xoph's Catalyst	Catalysts	0.0941	18.5	16	6.39	xophs-catalyst	exalted
+Esh's Catalyst	Catalysts	0.0372	7.33	-37	4.12	eshs-catalyst	exalted
+Carapace Catalyst	Catalysts	0.0511	10.1	160	6.4	carapace-catalyst	exalted
+Neural Catalyst	Catalysts	0.0331	6.52	76	4.15	neural-catalyst	exalted
+Refined Chayula's Catalyst	Catalysts	0.112	22	16	0.0932	refined-chayulas-catalyst	exalted
+Refined Esh's Catalyst	Catalysts	0.0762	15	0	0.0127	refined-eshs-catalyst	exalted
+Refined Flesh Catalyst	Catalysts	0.0549	10.8	-26	0.0457	refined-flesh-catalyst	exalted
+Refined Reaver Catalyst	Catalysts	0.0508	10	-38	0.0169	refined-reaver-catalyst	exalted
+Refined Sibilant Catalyst	Catalysts	0.0254	5	-44	0.00423	refined-sibilant-catalyst	exalted
+Refined Uul-Netol's Catalyst	Catalysts	0.0864	17	71	0.288	refined-uul-netols-catalyst	exalted
+Refined Xoph's Catalyst	Catalysts	0.0203	4	-88	0.0271	refined-xophs-catalyst	exalted
+Skittering Catalyst	Catalysts	0.019	3.74	-55	0.399	skittering-catalyst	exalted
+Tul's Catalyst	Catalysts	0.0427	8.39	-47	5.14	tuls-catalyst	exalted
+Uul-Netol's Catalyst	Catalysts	0.0188	3.7	61	1.17	uul-netols-catalyst	exalted
+Refined Adaptive Catalyst	Catalysts	0.06	11.8	373	0.11	refined-adaptive-catalyst	exalted
+Celestial Alloy	Verisium	1.5	295	13	3.5	celestial-alloy	divine
+Sovereign Alloy	Verisium	0.211	41.5	-34	1.3	sovereign-alloy	exalted
+Verisium	Verisium	0.000201	0.0396	64	5.5	verisium	exalted
+Cyclonic Alloy	Verisium	0.0601	11.8	120	0.611	cyclonic-alloy	exalted
+Expansive Alloy	Verisium	0.0538	10.6	71	0.152	expansive-alloy	exalted
+Runic Alloy	Verisium	0.0315	6.2	-21	0.0262	runic-alloy	exalted
+Swift Alloy	Verisium	0.0358	7.05	14	0.239	swift-alloy	exalted
+Exceptional Verisium	Verisium	0.0312	6.15	-6	4.95	exceptional-verisium	exalted
+Liquid Verisium	Verisium	0.0735	14.5	-24	4.17	liquid-verisium	divine
+Medved's Crest of the Circle	Verisium	0.00508	1	-9	0.0618	medveds-crest-of-the-circle	exalted
+Mystic Alloy	Verisium	1.11	218	11	3.5	mystic-alloy	divine
+Olroth's Crest of the Sun	Verisium	1	197	-7	3	olroths-crest-of-the-sun	divine
+Prismatic Alloy	Verisium	0.0745	14.7	67	0.112	prismatic-alloy	exalted
+The Runebinder's Alloy	Verisium	0.337	66.3	44	0.169	the-runebinders-alloy	exalted
+Transcendent Alloy	Verisium	0.338	66.6	-4	0.564	transcendent-alloy	exalted
+Uhtred's Crest of the Chalice	Verisium	0.0758	14.9	-1	0.152	uhtreds-crest-of-the-chalice	exalted
+Vorana's Crest of the Scythe	Verisium	0.00508	1	-16	0.0262	voranas-crest-of-the-scythe	exalted
+Adaptive Alloy	Verisium	0.0559	11	175	0.00932	adaptive-alloy	exalted
+Bloodvial of Eldra	Forgemarks	0.775	153	37	15.3	bloodvial-of-eldra	exalted
+Bloodvial of Komaki	Forgemarks	0.942	185	26	8.17	bloodvial-of-komaki	divine
+Bloodvial of Sevira	Forgemarks	0.429	84.3	-57	4.5	bloodvial-of-sevira	divine
+Auric Gold	Forgemarks	1.73	340	-12	31.5	auric-gold	divine
+Bloodvial of Rithva	Forgemarks	0.0852	16.8	47	0.412	bloodvial-of-rithva	exalted
+Sanguar Thread	Forgemarks	0.0416	8.19	269	1.94	crimson-leather	exalted
+Incurable Hide	Forgemarks	0.476	93.6	51	24.3	incurable-hide	exalted
+Scarlet Hide	Forgemarks	0.0691	13.6	90	1.87	scarlet-hide	exalted
+Sanguar Resin	Forgemarks	0.0844	16.6	82	2.62	crimson-copper	exalted
+Crimson Iron	Forgemarks	0.0284	5.6	130	0.768	crimson-iron	exalted
+Sanguar Oil	Forgemarks	0.254	50.1	101	2.42	crimson-silver	exalted
+Eternal Gold	Forgemarks	7.09	1400	60	27.2	eternal-gold	divine
+Undying Hide	Forgemarks	6.22	1220	-4	9.33	undying-hide	divine
+Raw Bloodstone	Forgemarks	0.216	42.6	16	1.08	raw-bloodstone	exalted
+Sanguine Iron	Forgemarks	0.63	124	70	16.9	sanguine-iron	exalted
+Sovereign Iron	Forgemarks	6.31	1240	-1	13.7	sovereign-iron	divine
+Vermilion Gold	Forgemarks	0.0709	13.9	10	1.17	vermilion-gold	exalted
