@@ -46,7 +46,6 @@ Protecting players:
 Protecting the project:
 
 - No personal information (PII) or keys in anything public: code, tests, commits, pull requests and issues. That includes real names, emails, account names, PC paths and personal builds.
-- No game art in the repo or the installer.
 - Never replace the updater's `pubkey` in `src-tauri/tauri.conf.json`: installed copies would refuse every later update.
 - Don't guess game numbers or item formats. Ask for a real copied item, which also makes the best test.
 
