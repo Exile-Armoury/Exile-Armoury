@@ -77,8 +77,11 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 
 ### Adjust a Search
 
-- **Item level, quality, sockets, armour, evasion, energy shield and DPS:** select the name to include or exclude it, or edit its number. DPS starts included, except for uniques. Item level and sockets start included only for normal items.
-- **Modifiers:** select one to include or exclude it. Those that are part of the armour, evasion, energy shield or DPS start excluded.
+- **Names with a number**, such as **Item Level** or **Armour:** select the name to include or exclude it, or edit its number. Item level and sockets start included only for normal items, and spirit only for sceptres.
+- **Requires:** the highest level and attributes an item may require, to find gear you can wear. Starts excluded.
+- **Damage:** a weapon's DPS starts included. If it has both physical and elemental damage, that is **Total DPS**. **Crit** starts included if a modifier raises it.
+- **Map:** what a waystone shows about its map. **Waystone Drop Chance** and **Pack Size** start included.
+- **Modifiers:** select one to include or exclude it. Those that are part of a number above them, such as the armour or DPS, start excluded.
 - **Tier:** select a modifier's tier to only find items where that modifier is fractured. It turns gold, and is always needed. Modifiers that are fractured on the copied item start that way. Combined modifiers cannot be fractured.
 - **Needed:** sets how many of the included modifiers an item must have. Shown when there are two or more.
 - **Min and Max:** select a box, enter a number and press `Enter`. An empty box accepts any value. The overlay receives keyboard input until you finish.
@@ -87,7 +90,8 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 - **Instant Buyout:** select it to change between instant buyout, in-person and both, then select **Search**. This applies to the current search only. The default is in **Settings**.
 - **Unidentified:** select it to find only unidentified uniques. On by default when yours is unidentified. Turn it off to see the modifiers it could have, and to select the ones you hope for.
 - **Range:** what each modifier of a unique can roll. Empty if it is always the same.
-- **Corrupted, mirrored, sanctified and fractured items:** excluded, unless the copied item is one. Corrupted, mirrored and sanctified items are compared only with others of the same kind.
+- **Corrupted**, **Mirrored** or **Sanctified:** on by default if the copied item is, to find only others like it. Turn it off to find both. Uniques that are not corrupted have **Not Corrupted** instead. For other items, those that are corrupted, mirrored, sanctified or fractured are excluded unless the copied item is.
+- **Desecrated:** shown if the copied item is. Select it to find only desecrated items.
 - **Search:** highlighted when the search has changed since the results were found.
 - **Values:** sets every minimum at once, except those you entered. Uniques and normal items only have **Exact Roll**.
   - **Exact Roll:** selects every modifier, at the item's own rolls or better.
@@ -96,7 +100,7 @@ The bottom of **Settings** shows when the poe.ninja prices were last updated. Th
 
 Elemental resistances are combined into one total, and so are modifiers with the same text. These use the trade site's pseudo modifiers where it has one. It has none for armour or evasion.
 
-The trade site compares armour, evasion, energy shield and DPS at 20% quality, so an item's own are worked out for that, unless it is corrupted. Include **Quality** to work them out for another, and to only find items with at least that quality.
+The trade site compares armour, evasion, energy shield, runic ward and DPS at 20% quality, so an item's own are worked out for that, unless it is corrupted. Include **Quality** to work them out for another, and to only find items with at least that quality.
 
 ### Results
 

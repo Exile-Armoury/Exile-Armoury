@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Price checks of weapons now have separate buttons for total, physical and elemental DPS, critical hit chance and attacks per second.
+- You can now limit a price check to gear you can wear, by its required level and attributes.
+- Price checks of waystones now compare drop chance and pack size, with more to choose from.
+- Price checks now also cover spirit on sceptres, and block chance and runic ward.
+- You can now choose whether a price check includes corrupted uniques, and search for desecrated items only.
+
 ## 0.8.2
 
 - Price checks of uniques now have **Unidentified**, to compare an unidentified unique with others like it. Turn it off to see the modifiers it could have.
