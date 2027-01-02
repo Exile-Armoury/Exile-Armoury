@@ -261,7 +261,9 @@ Item Level: 81
 100% increased Flask Charges gained`;
 
 /** The game doesn't say which unique it is. */
-export const unidentified = (base) => `Item Class: ${base.endsWith("Belt") ? "Belts" : "Rings"}
+export const unidentified = (
+  base,
+) => `Item Class: ${base.endsWith("Belt") ? "Belts" : base.endsWith("Club") ? "Two Hand Maces" : "Rings"}
 Rarity: Unique
 ${base}
 --------

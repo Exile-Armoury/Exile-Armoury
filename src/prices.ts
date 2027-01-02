@@ -31,6 +31,8 @@ interface Filter {
   minimums: Partial<Record<"exact" | "tier", number>>;
   /** The lowest and highest roll of the modifier's tier, if that is known. */
   tier: [number, number] | null;
+  /** What each number in it can roll, for uniques. Empty for those that are always the same. */
+  ranges: [number, number][];
   /** The tier of each modifier it adds up, if known. 1 is the best. */
   levels: { tier: number; tiers: number | null }[];
   kind: Modifier["kind"];
@@ -57,6 +59,8 @@ export interface Search {
   /** How many of the counted filters an item needs. */
   need: number;
   listings: Listings;
+  /** What an unidentified unique could have: each modifier, and whether it is implicit. */
+  possible: [string, boolean][];
 }
 export interface Market {
   unique: boolean;
@@ -97,8 +101,9 @@ interface Going {
 interface Possible {
   name: string;
   base: string;
-  price: Amount | null;
   modifiers: string[];
+  /** How to look for one. Has all it could have. */
+  search: Search | null;
 }
 /** Mirrors src-tauri/src/history.rs. */
 export interface Checked {
@@ -137,6 +142,8 @@ const MOST_COUNTED = 10_000;
 const SHOWN = 10;
 /** Some uniques have one of dozens of modifiers. */
 const MOST_MODIFIERS = 12;
+/** Only finds unidentified ones, by the name its filter has. */
+const UNIDENTIFIED = "Unidentified";
 /** What a search can ask to be the same. The overlay only shows what comes after it. */
 const CHOICE = /^(Rarity|Base|Hint): /;
 /** About how long a browser takes to open. */
@@ -366,6 +373,12 @@ function tierCell({ levels }: Filter) {
   return cell;
 }
 
+/** What a unique's modifier can roll. Uniques have no tiers. */
+function rangeCell({ ranges }: Filter) {
+  const texts = ranges.map(([low, high]) => (low < 0 ? `${low} to ${high}` : `${low}-${high}`));
+  return el("div", "range", texts.join(", "));
+}
+
 /** The numbers for "Modifiers Needed", which has only a few choices. */
 function stepper(name: string, show: () => string, change: (direction: number) => void) {
   const value = el("span", "", show());
@@ -484,10 +497,12 @@ function unidentifiedPanel(report: Report, league: string, place: Place) {
   }
 
   function known(possible: Possible[]) {
+    const search = possible.find(({ name }) => name === report.market?.name)?.search;
+    if (search) report = { ...report, search };
     const about = [el("div", "muted", "Price of identified items.")];
     if (possible.length === 1) about.unshift(el("div", "muted", "The only unique listed for this base type."));
     if (possible.length > 1) {
-      const change = el("button", "", "Change");
+      const change = el("button", "primary", "Change");
       change.addEventListener("click", () => void pick(possible, null));
       const actions = el("div", "actions");
       actions.append(change);
@@ -507,11 +522,10 @@ function unidentifiedPanel(report: Report, league: string, place: Place) {
       return card;
     });
     const point = place.details(cards);
-    for (const [i, { name, base, price }] of possible.entries()) {
+    for (const [i, { name, base }] of possible.entries()) {
       const button = el("button", "choice") as HTMLButtonElement;
       button.type = "button";
       button.append(pictureOf(name, base, place.resized), el("b", "rarity unique", name));
-      if (price) button.append(priceText(price, false, "muted"));
       for (const type of ["mouseenter", "focus"]) button.addEventListener(type, () => point(cards[i], button));
       for (const type of ["mouseleave", "blur"]) button.addEventListener(type, () => point(null, button));
       button.addEventListener("click", () => {
@@ -582,6 +596,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   const typedMinimums = new Set<Filter>();
   const counted = () => filters.filter((filter) => filter.on && filter.counted && !filter.fractured).length;
   const modifiers = filters.filter((filter) => !filter.option && !filter.total);
+  const unidentified = filters.find((filter) => filter.option && filter.text === UNIDENTIFIED);
   /** Such as its item level and armour. */
   const numbers = filters.filter((filter) => filter.total || (filter.option && filter.value !== null));
   const base = filters.find((filter) => filter.text.startsWith("Base: "));
@@ -607,7 +622,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     input.inputMode = "decimal";
     input.placeholder = "Any";
     input.setAttribute("aria-label", `${end === "min" ? "Minimum" : "Maximum"}: ${filter.text}`);
-    if (filter.tier) input.title = `Its tier rolls ${filter.tier[0]}-${filter.tier[1]}. Empty accepts any.`;
+    if (filter.tier && hasTiers) input.title = `Its tier rolls ${filter.tier[0]}-${filter.tier[1]}. Empty accepts any.`;
     const show = () => (input.value = filter[end] === null ? "" : String(filter[end]));
     show();
     input.addEventListener("pointerenter", () => place.allowTyping(true));
@@ -712,6 +727,9 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     const all = unique || search.need >= counted();
     filter.on = on;
     filter.fractured = fractured;
+    // An unidentified item has no modifiers to look for.
+    if (on && filter === unidentified) for (const other of modifiers) other.on = false;
+    if (on && unidentified && modifiers.includes(filter)) unidentified.on = false;
     if (filter.counted) search.need = all ? counted() : Math.max(1, Math.min(search.need, counted()));
     if (filter === quality) changeQuality();
     drawFilters();
@@ -720,6 +738,9 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   }
 
   function row(filter: Filter) {
+    const last = filter.fractured !== null ? fractureButton(filter) : unique ? rangeCell(filter) : tierCell(filter);
+    // The trade site can't search for it, so it is only there to read.
+    if (!filter.counted) return [keyWordText(filter.text, "muted"), el("div"), el("div"), last];
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = filter.on;
@@ -728,7 +749,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     const text = keyWordText(filter.text);
     if (filter.fractured) text.append(" ", fracturedBadge());
     label.append(box, text);
-    return [label, ...limits(filter), filter.fractured === null ? tierCell(filter) : fractureButton(filter)];
+    return [label, ...limits(filter), last];
   }
 
   /** The tier, which can be clicked to only find items with the modifier fractured. */
@@ -770,6 +791,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   function selects(to: Values, filter: Filter) {
     if (to === "tier") return undefined; // only sets the minimums
     if (modifiers.includes(filter)) return true;
+    if (filter === unidentified) return false;
     if (to === "exact") return undefined;
     if (filter === base) return true;
     return numbers.includes(filter) ? false : undefined;
@@ -833,13 +855,14 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return button;
   }
 
-  /** The item's rarity, base or hint, such as "Rare". It has to be the same while it is pressed. */
+  /** Such as the item's base or "Rare", which has to be the same while it is pressed. */
   function sameButton(filter: Filter) {
     const button = el("button", "", filter.text.replace(CHOICE, "")) as HTMLButtonElement;
     button.type = "button";
     button.setAttribute("aria-label", filter.text);
     button.ariaPressed = String(filter.on);
     button.addEventListener("click", () => {
+      if (filter === unidentified) return switchTo(filter, !filter.on);
       filter.on = !filter.on;
       button.ariaPressed = String(filter.on);
       showChanged();
@@ -850,29 +873,32 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   function drawFilters() {
     const options = el("div", "options");
     const about = filters.filter((filter) => filter.option);
-    for (const start of ["Rarity: ", "Base: ", "Hint: "]) {
-      options.append(...about.filter((filter) => filter.text.startsWith(start)).map(sameButton));
+    for (const filter of about) {
+      if (filter.value !== null) options.append(valueButton(filter));
+      else if (filter === unidentified || CHOICE.test(filter.text)) options.append(sameButton(filter));
+      else options.append(el("span", "badge bad", filter.text)); // such as Corrupted
     }
-    options.append(...about.filter((filter) => filter.value !== null).map(valueButton));
-    // Such as Corrupted.
-    const marks = about.filter((filter) => filter.value === null && !CHOICE.test(filter.text));
-    options.append(...marks.map((filter) => el("span", "badge bad", filter.text)));
+    // What an unidentified one could have only matters when looking for identified ones.
+    const shown = search.possible.length && unidentified?.on ? [] : modifiers;
+    const last = unique ? (shown.length ? "Range" : "") : "Tier";
     // In the same order as the item's own card.
-    list.replaceChildren(sectionHeading("Search For", "Min", "Max", "Tier"), el("div", "kind first", "Item"), options);
+    list.replaceChildren(sectionHeading("Search For", "Min", "Max", last), el("div", "kind first", "Item"), options);
     for (const isDamage of [false, true]) {
-      const shown = filters.filter((filter) => filter.total && (filter.text === "DPS") === isDamage);
-      if (!shown.length) continue;
+      const these = filters.filter((filter) => filter.total && (filter.text === "DPS") === isDamage);
+      if (!these.length) continue;
       const totals = el("div", "options");
-      totals.append(...shown.map(valueButton));
+      totals.append(...these.map(valueButton));
       list.append(el("div", "kind first", isDamage ? "Damage" : "Defences"), totals);
     }
-    for (const [i, filter] of modifiers.entries()) {
-      const last = modifiers[i - 1];
+    for (const [i, filter] of shown.entries()) {
+      const last = shown[i - 1];
       if (!filter.sum) list.append(kindCell(filter.kind, last?.kind));
       else list.append(last?.sum ? el("div", "kind") : el("div", "kind first", "Total"));
       list.append(...row(filter));
     }
-    if (modifiers.length) list.append(el("div", "kind first", "Values"), valuesRow());
+    if (shown.some(({ minimums }) => minimums.exact !== undefined)) {
+      list.append(el("div", "kind first", "Values"), valuesRow());
+    }
     if (!unique && counted() > 1) {
       const needed = stepper(
         "modifiers needed",
@@ -895,6 +921,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
       filters: filters.map(({ on, min, max, fractured }) => [on, min, max, fractured === true]),
       need: search.need,
       listings: search.listings,
+      possible: search.possible,
       same_modifiers: values === "any",
     },
   });

@@ -5,7 +5,7 @@ use crate::history::{log_price, Checked};
 use crate::import::{address, web_client};
 use crate::prices::{amount, currencies, usual, Amount, LEAST};
 use crate::App;
-use armoury_core::{encode, parse_item, unidentified_base, Item, Market};
+use armoury_core::{encode, name_unique, parse_item, unidentified_base, Item, Market, Search};
 use reqwest::{Client, StatusCode};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
@@ -39,8 +39,9 @@ struct Entry {
     listed: Option<u32>,
     /// The currency it is traded for the most.
     traded: Option<String>,
-    /// What a unique has.
+    /// What a unique has. The implicit ones come first.
     modifiers: Vec<String>,
+    implicit: usize,
 }
 
 /// One league's prices.
@@ -88,6 +89,7 @@ fn read(text: &str) -> Vec<Entry> {
             traded: cell("traded for").map(Into::into),
             modifiers: cell("modifiers")
                 .map_or(vec![], |all| all.split("; ").map(Into::into).collect()),
+            implicit: cell("implicit").and_then(|c| c.parse().ok()).unwrap_or(0),
         })
     });
     entries.collect()
@@ -221,8 +223,9 @@ impl Prices {
 pub struct Possible {
     name: String,
     base: String,
-    price: Option<Amount>,
     modifiers: Vec<String>,
+    /// How to look for one, once the player says it is this one.
+    search: Option<Search>,
 }
 
 impl Prices {
@@ -249,17 +252,27 @@ pub async fn possible_uniques(
     state: State<'_, App>,
     text: String,
 ) -> Result<Vec<Possible>, String> {
-    let league = state.settings().league;
+    let settings = state.settings();
+    let league = settings.league;
     let Some(item) = parse_item(&text).filter(|_| !league.is_empty()) else {
         return Ok(vec![]);
     };
     let prices = prices(&league).await.map_err(problem)?;
-    let rates = prices.rates();
-    let possible = prices.possible(&item).into_iter().map(|e| Possible {
-        name: e.name.clone(),
-        base: e.base.clone().unwrap_or_default(),
-        price: amount(e.worth, shown_in(e, None, &rates), &rates),
-        modifiers: e.modifiers.clone(),
+    let possible = prices.possible(&item).into_iter().map(|e| {
+        let named = name_unique(&text, Some(&e.name)).unwrap_or_default();
+        let mut search = Search::of(&named);
+        if let Some(search) = &mut search {
+            let each = e.modifiers.iter().enumerate();
+            let each: Vec<_> = each.map(|(i, m)| (m.clone(), i < e.implicit)).collect();
+            search.could_have(&named, &each);
+            search.listings = settings.listings;
+        }
+        Possible {
+            name: e.name.clone(),
+            base: e.base.clone().unwrap_or_default(),
+            modifiers: e.modifiers.clone(),
+            search,
+        }
     });
     Ok(possible.collect())
 }
@@ -351,6 +364,7 @@ mod tests {
                 listed: None,
                 traded: traded.map(Into::into),
                 modifiers: vec![],
+                implicit: 0,
             };
             shown_in(&entry, wanted, &rates).to_string()
         };

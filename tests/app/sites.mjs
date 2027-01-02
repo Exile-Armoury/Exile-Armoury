@@ -32,10 +32,11 @@ const pixel = Buffer.from(
   "base64",
 );
 const uniques = [
-  "name\tbase\tdivine\tmodifiers",
+  "name\tbase\tdivine\tmodifiers\timplicit",
   "Test Bow\tWarden Bow\t2\t",
   "Cheap Belt\tHeavy Belt\t0.01\t+(20-30) to Strength",
-  "Costly Belt\tHeavy Belt\t300\t+(40-60) to maximum Life; Test modifier",
+  "Costly Belt\tHeavy Belt\t300\t(20-30)% increased Stun Threshold; +(40-60) to maximum Life; +100 to Strength; Test modifier\t1",
+  "Mjölner\tTorment Club\t3\t",
   "Lone Ring\tSapphire Ring\t1\t",
 ];
 /** As the list has it: the address on the game's own server, which starts with the picture's name. */
@@ -46,6 +47,7 @@ const pictures = [
   "name\tbase\tpicture",
   `Cheap Belt\tHeavy Belt\t${pictureAddress("Cheap")}`,
   `Costly Belt\tHeavy Belt\t${pictureAddress("Costly")}`,
+  `Mjölner\tTorment Club\t${pictureAddress("Mjolner")}`,
   `Test Bow\tWarden Bow\t${pictureAddress("Gone")}`,
 ];
 
