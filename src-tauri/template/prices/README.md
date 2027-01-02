@@ -15,6 +15,7 @@ The first line of each has the league, when it was made and what a Divine Orb is
 - **`id`** and **`traded for`** are the trade site's short names for a currency and for what it is mostly traded for.
 - **`listed`** is how many are for sale. With fewer than 10, the price is a guess.
 - **Uniques** are priced at a usual roll. One with great rolls can cost far more. `(10-20)` is what a modifier can roll, and `(not always)` means that only some have it.
+- **`implicit`** is how many of a unique's modifiers are implicit. Those come first.
 - **Rare and magic gear is not here.** It has no set price: see `trade/README.md`.
 
 ## Newer prices

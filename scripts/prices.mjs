@@ -104,6 +104,8 @@ for (const league of current) {
           change,
           line.listingCount,
           modifiers.map((each) => cell(each.text) + (each.optional ? " (not always)" : "")).join("; "),
+          // They come first. In a column of its own, because versions up to 0.8.1 show the modifiers as they are.
+          line.implicitModifiers?.length,
         ]);
       }
     }
@@ -124,7 +126,10 @@ for (const league of current) {
     table(first, ["name", "category", ...prices, "traded (divine)", "id", "traded for"], currency),
   );
   const about = ["name", "base", "category", "level", "corrupted"];
-  writeFileSync(join(place, "uniques.tsv"), table(first, [...about, ...prices, "listed", "modifiers"], uniques));
+  writeFileSync(
+    join(place, "uniques.tsv"),
+    table(first, [...about, ...prices, "listed", "modifiers", "implicit"], uniques),
+  );
   console.log(`${league}: ${currency.length} currencies, ${uniques.length} uniques`);
 }
 writeFileSync(
