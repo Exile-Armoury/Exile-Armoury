@@ -237,6 +237,28 @@ Grants Skill: Raise Shield
 { Suffix Modifier "of the Protector" (Tier: 2) — Physical }
 7% additional Physical Damage Reduction`;
 
+/** Has both kinds of damage. The numbers are from a real listing. */
+export const bow = `Item Class: Bows
+Rarity: Rare
+Test Song
+Ironwood Shortbow
+--------
+Physical Damage: 56-97 (augmented)
+Elemental Damage: 21-37 (augmented), 3-193 (augmented)
+Critical Hit Chance: 7.40% (augmented)
+Attacks per Second: 1.25 (augmented)
+--------
+Requires: Level 67, 134 Dex
+--------
+Item Level: 80
+--------
+{ Prefix Modifier "Test" (Tier: 1) — Damage }
+Adds 21 to 37 Cold Damage
+{ Desecrated Suffix Modifier "of Testing" (Tier: 1) — Critical }
++2.4% to Critical Hit Chance
+--------
+Corrupted`;
+
 export const unique = `Item Class: Bows
 Rarity: Unique
 Test Bow

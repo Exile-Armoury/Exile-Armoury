@@ -79,6 +79,12 @@ pub struct Extras {
     pub sockets: usize,
     /// The part of the DPS that quality improves.
     pub physical_dps: f64,
+    pub elemental_dps: f64,
+    /// The number of each of `SHOWN` that it has, by the trade site's name for it.
+    pub shown: Vec<(&'static str, f64)>,
+    /// What it takes to wear it: the level and attributes, by the trade site's names.
+    pub requires: Vec<(&'static str, f64)>,
+    pub desecrated: bool,
     /// Lines such as "Corrupted".
     pub marks: Vec<&'static str>,
     /// The game calls its rarity "Currency".
@@ -89,6 +95,21 @@ pub struct Extras {
     pub area_level: f64,
     pub hint: Option<&'static str>,
 }
+
+/// Lines the game shows above the item level, by the trade site's names for them.
+const SHOWN: [(&str, &str); 11] = [
+    ("Critical Hit Chance", "crit"),
+    ("Attacks per Second", "aps"),
+    ("Spirit", "spirit"),
+    ("Block chance", "block"),
+    ("Runic Ward", "ward"),
+    ("Waystone Drop Chance", "map_bonus"),
+    ("Pack Size", "map_packsize"),
+    ("Item Rarity", "map_iir"),
+    ("Monster Rarity", "map_rare_monsters"),
+    ("Monster Effectiveness", "map_magic_monsters"),
+    ("Revives Available", "map_revives"),
+];
 
 /// What an Inscribed Ultimatum can say about its trial.
 pub(crate) const HINTS: [&str; 3] = ["Cowardly", "Deadly", "Victorious"];
@@ -186,6 +207,11 @@ re!(
     r"^(Physical|Fire|Cold|Lightning|Chaos|Elemental) Damage:"
 );
 re!(RANGE, r"(\d+)-(\d+)");
+// "Requires: Level 52, 52 Str". Notes such as "(unmet)" can come after a number.
+re!(
+    REQUIRED,
+    r"(Level) (\d+)|(\d+)(?: \([a-z]+\))* (Str|Dex|Int)\b"
+);
 // Advanced copy shows roll ranges: "+38(30-40) to maximum Life".
 re!(ROLL_RANGE, r"(\d)\([\d.,\s-]+\)");
 // Advanced copy starts each modifier with a line like: { Prefix Modifier "Hale" (Tier: 3) }
@@ -277,7 +303,7 @@ pub fn parse_item(text: &str) -> Option<Item> {
     };
 
     let mut local_defences: Vec<String> = vec![];
-    let (mut speed, mut hit, mut physical) = (0.0, 0.0, 0.0);
+    let (mut speed, mut hit, mut physical, mut elemental) = (0.0, 0.0, 0.0, 0.0);
     let mut past_item_level = false;
 
     for (i, section) in sections.iter().enumerate().skip(1) {
@@ -304,6 +330,14 @@ pub fn parse_item(text: &str) -> Option<Item> {
                     }
                     _ => {}
                 }
+                let shown = SHOWN.iter().find(|(text, _)| *text == name);
+                if let Some((_, id)) = shown.filter(|_| !past_item_level) {
+                    let value = number(value.trim_matches(['+', '%']));
+                    item.extras.shown.push((id, value));
+                }
+                if name == "Requires" && !past_item_level {
+                    item.extras.requires = required(&value);
+                }
                 if name == "Item Level" {
                     item.properties.insert(0, (name.to_string(), value));
                 } else if name.starts_with("Quality") && !past_item_level {
@@ -329,6 +363,8 @@ pub fn parse_item(text: &str) -> Option<Item> {
                         hit += average;
                         if line.starts_with("Physical") {
                             physical += average;
+                        } else if !line.starts_with("Chaos") {
+                            elemental += average;
                         }
                     }
                 }
@@ -344,6 +380,8 @@ pub fn parse_item(text: &str) -> Option<Item> {
         }
         let mut header = Modifier::default();
         for line in section {
+            item.extras.desecrated |=
+                line.starts_with("{ Desecrated ") || line.contains("(desecrated)");
             if line.starts_with('{') {
                 header = read_header(line);
                 header.part = Some(HEADER_PART + item.mods.len());
@@ -380,6 +418,7 @@ pub fn parse_item(text: &str) -> Option<Item> {
     if speed > 0.0 && hit > 0.0 {
         item.add("DPS", (hit * speed * 10.0).round() / 10.0);
         item.extras.physical_dps = physical * speed;
+        item.extras.elemental_dps = elemental * speed;
     }
     // Catalysts change what a modifier shows, so its number wouldn't give its tier.
     let catalyst = text.lines().any(|l| l.starts_with("Quality ("));
@@ -390,6 +429,26 @@ pub fn parse_item(text: &str) -> Option<Item> {
     item.show_sockets();
     item.sort_mods();
     Some(item)
+}
+
+/// See `Extras::requires`.
+fn required(text: &str) -> Vec<(&'static str, f64)> {
+    let each = REQUIRED.captures_iter(text).map(|c| {
+        let level = c.get(1).is_some();
+        let (name, value) = if level {
+            (&c[1], &c[2])
+        } else {
+            (&c[4], &c[3])
+        };
+        let id = match name {
+            "Level" => "lvl",
+            "Str" => "str",
+            "Dex" => "dex",
+            _ => "int",
+        };
+        (id, number(value))
+    });
+    each.collect()
 }
 
 /// Keeps `Modifier::part` from headers apart from the ones `mods.rs` gives.

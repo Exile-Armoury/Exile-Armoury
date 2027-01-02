@@ -106,6 +106,13 @@ re!(
     r"(?i)^(adds \d+ to \d+ \w+ damage|\d+% increased (physical damage|attack speed))$"
 );
 
+// Already part of the critical hit chance the weapon shows.
+re!(
+    LOCAL_CRITICAL,
+    r"(?i)^(\+[\d.]+% to critical hit chance|\d+% increased critical hit chance)$"
+);
+re!(LOCAL_SPIRIT, r"^\d+% increased Spirit$");
+
 re!(LOWERS, r"(\d%) (reduced|less|slower)\b");
 re!(RAISES, r"(#%) (increased|more|faster)\b");
 
@@ -368,6 +375,10 @@ enum Place {
     /// The same rarity, instead of any but unique.
     Rarity,
     AreaLevel,
+    /// The level and attributes it takes to wear it.
+    Requirement,
+    /// What a waystone shows about its map.
+    Map,
     /// What an Inscribed Ultimatum says about its trial.
     Hint(&'static str),
 }
@@ -425,8 +436,12 @@ pub struct Filter {
     pub counted: bool,
     /// About the item itself, such as its item level, not what it gives.
     pub option: bool,
-    /// The item's armour, evasion, energy shield or DPS.
+    /// What its modifiers add up to, such as its armour, DPS or critical hit chance.
     pub total: bool,
+    /// Its number is the highest to accept instead of the lowest.
+    pub at_most: bool,
+    /// Which row of buttons it is in. Empty for modifiers.
+    pub row: &'static str,
     /// Adds up modifiers of any kind, such as every elemental resistance.
     pub sum: bool,
     /// What it would be without quality: the part quality improves, then the rest. Only for totals.
@@ -547,6 +562,8 @@ fn filter(text: &str, value: Option<f64>, ids: Vec<&'static str>) -> Filter {
         counted: true,
         option: false,
         total: false,
+        at_most: false,
+        row: "",
         sum: false,
         plain: None,
         fractured: None,
@@ -567,11 +584,29 @@ fn option(text: &str, value: Option<f64>, wanted: bool, place: Place, id: &'stat
         counted: false,
         option: true,
         place,
+        row: row(place, id),
         ..filter(text, value, vec![id])
     }
 }
 
-/// Whether a modifier is already part of the item's armour, evasion, energy shield or DPS.
+/// See `Filter::row`.
+fn row(place: Place, id: &str) -> &'static str {
+    match (place, id) {
+        (Place::Requirement, _) => "Requires",
+        (Place::Map, _) => "Map",
+        (_, "dps" | "pdps" | "edps" | "crit" | "aps") => "Damage",
+        (_, "ar" | "ev" | "es" | "ward" | "block") => "Defences",
+        _ => "Item",
+    }
+}
+
+/// See `Extras::shown`.
+fn shown(item: &Item, id: &str) -> Option<f64> {
+    let mut all = item.extras.shown.iter();
+    all.find(|(of, _)| *of == id).map(|(_, value)| *value)
+}
+
+/// Whether a modifier is already part of a number the item shows, such as its armour or DPS.
 fn in_total(item: &Item, m: &Modifier) -> bool {
     let shows = |names: &[&str]| {
         item.properties
@@ -580,7 +615,9 @@ fn in_total(item: &Item, m: &Modifier) -> bool {
     };
     item.rarity != Rarity::Unique
         && ((LOCAL_DEFENCE.is_match(&m.text) && shows(&["Armour", "Evasion", "Energy Shield"]))
-            || (LOCAL_DAMAGE.is_match(&m.text) && shows(&["DPS"])))
+            || (LOCAL_DAMAGE.is_match(&m.text) && shows(&["DPS"]))
+            || (LOCAL_CRITICAL.is_match(&m.text) && shown(item, "crit").is_some())
+            || (LOCAL_SPIRIT.is_match(&m.text) && shown(item, "spirit").is_some()))
 }
 
 /// The site's own total for a modifier that is on an item more than once, if it has one. It has none
@@ -768,31 +805,96 @@ fn usual_quality(item: &Item) -> f64 {
     }
 }
 
-/// The armour, evasion, energy shield and DPS at that quality. Only DPS starts on: the others
-/// would leave out too many items.
-fn totals(item: &Item) -> impl Iterator<Item = Filter> + '_ {
+/// What the item's modifiers add up to, at that quality if it matters. Armour and so on start off:
+/// they would leave out too many items.
+fn totals(item: &Item) -> Vec<Filter> {
     let now = 1.0 + item.extras.quality / 100.0;
     let usual = 1.0 + usual_quality(item) / 100.0;
-    item.properties.iter().filter_map(move |(name, value)| {
-        let value = number(value);
-        let (id, improves) = match name.as_str() {
-            "Armour" => ("ar", value),
-            "Evasion" => ("ev", value),
-            "Energy Shield" => ("es", value),
-            "DPS" => ("dps", item.extras.physical_dps),
-            _ => return None,
-        };
-        let plain = (improves / now, value - improves);
+    let extras = &item.extras;
+    let total = |text: &str, id, on, value| Filter {
+        on,
+        total: true,
+        counted: false,
+        place: Place::Equipment,
+        row: row(Place::Equipment, id),
+        ..filter(text, Some(value), vec![id])
+    };
+    // The part quality improves, then the rest.
+    let improved = |text: &str, id, on, improves: f64, rest: f64| {
+        let plain = (improves / now, rest);
         // Without the tiny extra, 240 can come out as 239.99999.
-        let total = (plain.0 * usual + plain.1 + 1e-6).floor();
-        Some(Filter {
-            on: id == "dps",
-            total: true,
+        let value = (plain.0 * usual + plain.1 + 1e-6).floor();
+        Filter {
             plain: Some(plain),
-            counted: false,
-            place: Place::Equipment,
-            ..filter(name, Some(total), vec![id])
-        })
+            ..total(text, id, on, value)
+        }
+    };
+    let property = |name: &str| {
+        let mut all = item.properties.iter();
+        all.find(|(n, _)| n == name).map(|(_, value)| number(value))
+    };
+    let mut found = vec![];
+    for (name, id) in [("Armour", "ar"), ("Evasion", "ev"), ("Energy Shield", "es")] {
+        found.extend(property(name).map(|value| improved(name, id, false, value, 0.0)));
+    }
+    found.extend(shown(item, "ward").map(|ward| improved("Runic Ward", "ward", false, ward, 0.0)));
+    found.extend(shown(item, "block").map(|block| total("Block", "block", false, block)));
+    if let Some(all) = property("DPS") {
+        let (physical, elemental) = (extras.physical_dps, extras.elemental_dps);
+        // With one kind of damage, the total would say the same.
+        let only = |part: f64| all - part < 0.1;
+        let mixed = !only(physical) && !only(elemental);
+        if mixed {
+            found.push(improved("Total DPS", "dps", true, physical, all - physical));
+        }
+        if physical > 0.0 {
+            found.push(improved("Physical DPS", "pdps", !mixed, physical, 0.0));
+        }
+        if elemental > 0.0 {
+            found.push(improved("Elemental DPS", "edps", !mixed, 0.0, elemental));
+        }
+    }
+    // Most weapons of a kind have the same chance, so it matters once a modifier raises it.
+    let raised = item.mods.iter().any(|m| LOCAL_CRITICAL.is_match(&m.text));
+    found.extend(shown(item, "crit").map(|crit| total("Crit", "crit", raised, crit)));
+    found.extend(shown(item, "aps").map(|speed| total("Attacks per Second", "aps", false, speed)));
+    found.extend(shown(item, "spirit").map(|spirit| total("Spirit", "spirit", true, spirit)));
+    found
+}
+
+/// What it takes to wear it, to find items the player can wear too. None of it starts on.
+fn requirements(item: &Item) -> impl Iterator<Item = Filter> + '_ {
+    item.extras.requires.iter().map(|(id, value)| {
+        let name = match *id {
+            "lvl" => "Level",
+            "str" => "Str",
+            "dex" => "Dex",
+            _ => "Int",
+        };
+        let text = format!("Requires {name}");
+        Filter {
+            at_most: true,
+            min: None,
+            max: Some(*value),
+            ..option(&text, Some(*value), false, Place::Requirement, id)
+        }
+    })
+}
+
+/// What a waystone shows about its map. Its price depends the most on the first two.
+fn map(item: &Item) -> impl Iterator<Item = Filter> + '_ {
+    let all = [
+        ("Waystone Drop Chance", "map_bonus", true),
+        ("Pack Size", "map_packsize", true),
+        ("Item Rarity", "map_iir", false),
+        ("Monster Rarity", "map_rare_monsters", false),
+        ("Monster Effectiveness", "map_magic_monsters", false),
+        ("Revives", "map_revives", false),
+    ];
+    let all = all.into_iter().filter(|_| is_waystone(item));
+    all.filter_map(|(text, id, on)| {
+        let value = Some(shown(item, id)?);
+        Some(option(text, value, on, Place::Map, id))
     })
 }
 
@@ -800,7 +902,11 @@ fn totals(item: &Item) -> impl Iterator<Item = Filter> + '_ {
 fn missing(item: &Item) -> Vec<&'static str> {
     let marked = |mark| item.extras.marks.contains(&mark);
     [
-        ("corrupted", corrupted(item)),
+        // Players can choose for uniques: see `options`.
+        (
+            "corrupted",
+            corrupted(item) || item.rarity == Rarity::Unique,
+        ),
         ("mirrored", marked("Mirrored")),
         ("sanctified", marked("Sanctified")),
         ("fractured_item", item.mods.iter().any(|m| m.fractured)),
@@ -855,6 +961,9 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
     if corrupted(item) {
         let place = Place::Misc(true);
         found.push(option("Corrupted", None, true, place, "corrupted"));
+    } else if item.rarity == Rarity::Unique {
+        let place = Place::Misc(false);
+        found.push(option("Not Corrupted", None, true, place, "corrupted"));
     }
     for (mark, id) in [
         ("Twice Corrupted", "twice_corrupted"),
@@ -864,6 +973,10 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
         if extras.marks.contains(&mark) {
             found.push(option(mark, None, true, Place::Misc(true), id));
         }
+    }
+    if extras.desecrated {
+        let place = Place::Misc(true);
+        found.push(option("Desecrated", None, false, place, "desecrated"));
     }
     if extras.level > 0.0 {
         // It only matters for crafting, which is what normal items are for.
@@ -880,6 +993,8 @@ fn options(item: &Item, quality: f64, base: Option<&str>, category: Option<&str>
         let quality = Some(quality);
         found.push(option("Quality", quality, false, Place::Type, "quality"));
     }
+    found.extend(requirements(item));
+    found.extend(map(item));
     found
 }
 
@@ -944,7 +1059,7 @@ impl Search {
             // Every one has the lowest rolls, so it is priced by its name until a roll is chosen.
             filters.iter_mut().for_each(|f| f.on = false);
         }
-        let mut totals: Vec<_> = totals(item).collect();
+        let mut totals = totals(item);
         let nothing = |filters: &[Filter]| !filters.iter().any(|f| f.on);
         if !by_name && nothing(&filters) {
             // What few look for is better than nothing. If all it has is armour, that is what counts.
@@ -955,7 +1070,9 @@ impl Search {
             let others = filters.iter_mut().filter(|f| own(f));
             others.for_each(|f| f.on = true);
             if nothing(&filters) {
-                totals.iter_mut().for_each(|f| f.on = true);
+                let defences = totals.iter_mut();
+                let defences = defences.filter(|f| matches!(f.ids[0], "ar" | "ev" | "es"));
+                defences.for_each(|f| f.on = true);
             }
         }
         let on = filters.iter().filter(|f| f.is_counted()).count();
@@ -1181,6 +1298,8 @@ impl Search {
                     // Any armour or DPS is the same as not asking.
                     _ if any => continue,
                     Place::AreaLevel => "misc_filters",
+                    Place::Map => "map_filters",
+                    Place::Requirement => "req_filters",
                     Place::Equipment => "equipment_filters",
                     Place::Type => "type_filters",
                 };
@@ -1597,6 +1716,11 @@ mod tests {
             (magic, "magic", 1),
             (normal, "normal", 0),
         ] {
+            let map = match rarity {
+                "rare" => json!({ "map_bonus": { "min": 80.0 }, "map_packsize": { "min": 14.0 } }),
+                "magic" => json!({ "map_bonus": { "min": 10.0 }, "map_packsize": { "min": 7.0 } }),
+                _ => Value::Null,
+            };
             let search = Search::of(text).unwrap();
             assert_eq!(
                 search.filters.iter().filter(|f| f.counted).count(),
@@ -1608,6 +1732,141 @@ mod tests {
             let kind = &query["filters"]["type_filters"]["filters"];
             assert_eq!(kind["rarity"]["option"], rarity);
             assert!(kind.get("ilvl").is_none());
+            assert_eq!(query["filters"]["map_filters"]["filters"], map);
+        }
+        let all = Search::of(rare).unwrap().filters;
+        let of_map: Vec<_> = all.iter().filter(|f| f.row == "Map").collect();
+        let shown: Vec<_> = of_map.iter().map(|f| (&f.text[..], f.value)).collect();
+        assert_eq!(
+            shown,
+            [
+                ("Waystone Drop Chance", Some(80.0)),
+                ("Pack Size", Some(14.0)),
+                ("Item Rarity", Some(25.0)),
+                ("Monster Rarity", Some(25.0)),
+                ("Revives", Some(1.0)),
+            ]
+        );
+    }
+
+    /// Each button in that row: its name, its value and whether it starts on.
+    fn buttons(text: &str, row: &str) -> Vec<(String, f64, bool)> {
+        let filters = Search::of(text).unwrap().filters.into_iter();
+        let these = filters.filter(|f| f.row == row && f.value.is_some());
+        these.map(|f| (f.text, f.value.unwrap(), f.on)).collect()
+    }
+
+    fn bow(elemental: &str, modifier: &str) -> String {
+        format!("Item Class: Bows\nRarity: Rare\nTest Song\nIronwood Shortbow\n--------\nPhysical Damage: 56-97 (augmented)\n{elemental}Critical Hit Chance: 7.40% (augmented)\nAttacks per Second: 1.25 (augmented)\n--------\nRequires: Level 67, 134 (unmet) Dex\n--------\nItem Level: 80\n--------\n{modifier}")
+    }
+
+    #[test]
+    fn weapons_are_searched_by_each_kind_of_damage() {
+        let named = |all: &[(&str, f64, bool)]| -> Vec<(String, f64, bool)> {
+            all.iter()
+                .map(|(n, v, on)| (n.to_string(), *v, *on))
+                .collect()
+        };
+        // The site gives a real one with these numbers 273.13, 114.38 and 158.75.
+        let elemental = "Elemental Damage: 21-37 (augmented), 3-193 (augmented)\n";
+        let accuracy = "+100 to Accuracy Rating";
+        assert_eq!(
+            buttons(&bow(elemental, accuracy), "Damage"),
+            named(&[
+                ("Total DPS", 273.0, true),
+                ("Physical DPS", 114.0, false),
+                ("Elemental DPS", 158.0, false),
+                ("Crit", 7.4, false),
+                ("Attacks per Second", 1.25, false),
+            ])
+        );
+        // One kind is the total. A modifier for it makes the critical hit chance matter.
+        for modifier in [
+            "+2.4% to Critical Hit Chance",
+            "40% increased Critical Hit Chance",
+        ] {
+            let text = bow("", modifier);
+            assert_eq!(
+                buttons(&text, "Damage"),
+                named(&[
+                    ("Physical DPS", 114.0, true),
+                    ("Crit", 7.4, true),
+                    ("Attacks per Second", 1.25, false),
+                ])
+            );
+            let filters = Search::of(&text).unwrap().filters;
+            let same = filters.iter().find(|f| f.counted).unwrap();
+            assert!(!same.on, "it is part of Crit");
+        }
+        // Chaos damage is only in the total.
+        let chaos = bow("Chaos Damage: 10-20\n", accuracy);
+        let names: Vec<_> = buttons(&chaos, "Damage").into_iter().map(|b| b.0).collect();
+        assert_eq!(names[..2], ["Total DPS", "Physical DPS"]);
+        assert!(!names.contains(&"Elemental DPS".to_string()));
+    }
+
+    #[test]
+    fn requirements_are_at_most() {
+        let mut search = Search::of(&bow("", "+100 to Accuracy Rating")).unwrap();
+        assert!(search.query()["filters"].get("req_filters").is_none());
+        for filter in search.filters.iter_mut().filter(|f| f.row == "Requires") {
+            filter.on = true;
+        }
+        let wanted = json!({ "lvl": { "max": 67.0 }, "dex": { "max": 134.0 } });
+        assert_eq!(search.query()["filters"]["req_filters"]["filters"], wanted);
+    }
+
+    #[test]
+    fn shields_and_sceptres_show_what_they_have() {
+        let shield = "Item Class: Tower Shields\nRarity: Rare\nTest Ward\nRuneforged Ancestor Tower Shield\n--------\nBlock chance: 26%\nArmour: 248\nRunic Ward: 42\n--------\nRequires: Level 50, 56 Str\n--------\nItem Level: 80\n--------\n+176 to maximum Life";
+        let found = buttons(shield, "Defences");
+        // At the usual 20% quality, as on the site.
+        let names = [("Armour", 297.0), ("Runic Ward", 50.0), ("Block", 26.0)];
+        assert_eq!(found, names.map(|(n, v)| (n.to_string(), v, false)));
+        let sceptre = "Item Class: Sceptres\nRarity: Rare\nTest Call\nWrath Sceptre\n--------\nSpirit: 130 (augmented)\n--------\nRequires: Level 54, 87 Int\n--------\nItem Level: 79\n--------\n30% increased Spirit";
+        let search = Search::of(sceptre).unwrap();
+        let q = search.query();
+        assert_eq!(
+            q["filters"]["equipment_filters"]["filters"]["spirit"]["min"],
+            117.0
+        );
+        let spirit = search.filters.iter().find(|f| f.text == "Spirit").unwrap();
+        assert_eq!((spirit.row, spirit.value), ("Item", Some(130.0)));
+    }
+
+    #[test]
+    fn only_desecrated_items_can_be_searched_as_such() {
+        let text = |header: &str| {
+            bow(
+                "",
+                &format!(
+                    "{{ {header}Suffix Modifier \"of Test\" (Tier: 1) }}\n+100 to Accuracy Rating"
+                ),
+            )
+        };
+        let find = |text: &str| {
+            let filters = Search::of(text).unwrap().filters;
+            filters.into_iter().find(|f| f.text == "Desecrated")
+        };
+        assert!(find(&text("")).is_none());
+        assert!(!find(&text("Desecrated ")).unwrap().on);
+    }
+
+    #[test]
+    fn players_choose_whether_a_unique_is_corrupted() {
+        let belt = "Item Class: Belts\nRarity: Unique\nMeginord's Girdle\nRawhide Belt\n--------\nItem Level: 81\n--------\n+44 to Strength";
+        let asked = |s: &Search| {
+            s.query()["filters"]["misc_filters"]["filters"]["corrupted"]["option"].clone()
+        };
+        for (text, name, option) in [
+            (belt.to_string(), "Not Corrupted", "false"),
+            (format!("{belt}\n--------\nCorrupted"), "Corrupted", "true"),
+        ] {
+            let mut search = Search::of(&text).unwrap();
+            assert_eq!(asked(&search), option);
+            let button = search.filters.iter_mut().find(|f| f.text == name);
+            button.unwrap().on = false;
+            assert!(asked(&search).is_null());
         }
     }
 
@@ -1689,7 +1948,10 @@ mod tests {
         let sword = "Item Class: One Hand Swords\nRarity: Rare\nTest Edge\nShortsword\n--------\nPhysical Damage: 100-200 (augmented)\nAttacks per Second: 1.50\n--------\nItem Level: 70\n--------\n50% increased Physical Damage\n+100 to Accuracy Rating";
         let on = on(sword);
         assert!(on.iter().any(|text| text.contains("DPS")), "{on:?}");
-        assert!(!on.iter().any(|text| text.contains("Physical")), "{on:?}");
+        assert!(
+            !on.iter().any(|text| text.contains("increased Physical")),
+            "{on:?}"
+        );
     }
 
     #[test]
@@ -1707,7 +1969,9 @@ mod tests {
     #[test]
     fn uniques_are_searched_by_their_exact_rolls() {
         let mut belt = Search::of("Item Class: Belts\nRarity: Unique\nMeginord's Girdle\nRawhide Belt\n--------\nItem Level: 81\n--------\n{ Implicit Modifier — Life }\n36(30-40)% increased Life Recovery from Flasks\n--------\n{ Unique Modifier — Attribute }\n+44(40-50) to Strength\n{ Unique Modifier }\n100% increased Flask Charges gained").unwrap();
-        assert!(belt.filters.iter().all(|f| !f.on), "nothing is chosen yet");
+        let on: Vec<_> = belt.filters.iter().filter(|f| f.on).collect();
+        assert_eq!(on.len(), 1, "no modifier is chosen yet");
+        assert_eq!(on[0].text, "Not Corrupted");
         let rolls: Vec<_> = belt.filters.iter().map(|f| f.min).collect();
         assert_eq!(rolls[..3], [Some(36.0), Some(44.0), Some(100.0)]);
         let ranges: Vec<_> = belt.filters.iter().map(|f| &f.ranges[..]).collect();

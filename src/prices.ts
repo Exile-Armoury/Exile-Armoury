@@ -41,8 +41,12 @@ interface Filter {
   counted: boolean;
   /** About the item itself, such as its item level. */
   option: boolean;
-  /** The item's armour, evasion, energy shield or DPS. */
+  /** What its modifiers add up to, such as its armour, DPS or critical hit chance. */
   total: boolean;
+  /** Its number is the highest to accept instead of the lowest. */
+  at_most: boolean;
+  /** Which row of buttons it is in. Empty for modifiers. */
+  row: "" | (typeof ROWS)[number];
   /** Adds up modifiers of any kind, such as every elemental resistance. */
   sum: boolean;
   /** What it would be without quality: the part quality improves, then the rest. Only for totals. */
@@ -144,6 +148,8 @@ const SHOWN = 10;
 const MOST_MODIFIERS = 12;
 /** Only finds unidentified ones, by the name its filter has. */
 const UNIDENTIFIED = "Unidentified";
+/** The rows of buttons, in order. */
+const ROWS = ["Item", "Requires", "Defences", "Damage", "Map"] as const;
 /** What a search can ask to be the same. The overlay only shows what comes after it. */
 const CHOICE = /^(Rarity|Base|Hint): /;
 /** About how long a browser takes to open. */
@@ -267,7 +273,8 @@ function searchedFor({ filters, listings, need: [need, counted] }: NonNullable<C
   const texts = filters.map(([text, min, max, fractured]) => {
     // The buttons don't say these either.
     const name = min === null ? text.replace(CHOICE, "") : text.replace(/^(Sockets|Quality) [\d.]+$/, "$1");
-    const limits = max === null ? (min === null ? "" : ` (${min}+)`) : ` (${min ?? 0}-${max})`;
+    const limits =
+      max === null ? (min === null ? "" : ` (${min}+)`) : min === null ? ` (≤ ${max})` : ` (${min}-${max})`;
     return `${name}${limits}${fractured ? " Fractured" : ""}`;
   });
   if (need < counted) texts.push(`${need} of ${counted} modifiers`);
@@ -772,18 +779,19 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return cell;
   }
 
-  /** A button for a number about the item itself, with its minimum inside. */
+  /** A button for a number about the item itself, with its minimum or maximum inside. */
   function valueButton(filter: Filter) {
     const node = el("div", filter.on ? "value on" : "value");
     // "Sockets 2" has its number in the box.
     const button = el("button") as HTMLButtonElement;
-    button.append(...keyWordText(filter.text.replace(/ [\d.]+$/, "")).childNodes);
+    const name = filter.at_most ? `${filter.text.replace("Requires ", "")} ≤` : filter.text.replace(/ [\d.]+$/, "");
+    button.append(...keyWordText(name).childNodes);
     button.type = "button";
     button.ariaPressed = String(filter.on);
     button.addEventListener("click", () => switchTo(filter, !filter.on));
-    const min = limit(filter, "min");
-    if (filter.total) min.title = `This item: ${filter.value}`;
-    node.append(button, min);
+    const box = limit(filter, filter.at_most ? "max" : "min");
+    if (filter.total) box.title = `This item: ${filter.value}`;
+    node.append(button, box);
     return node;
   }
 
@@ -855,7 +863,7 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
     return button;
   }
 
-  /** Such as the item's base or "Rare", which has to be the same while it is pressed. */
+  /** Such as the item's base, "Rare" or "Corrupted", which has to be the same while it is pressed. */
   function sameButton(filter: Filter) {
     const button = el("button", "", filter.text.replace(CHOICE, "")) as HTMLButtonElement;
     button.type = "button";
@@ -871,24 +879,19 @@ function searchPanel(report: Report, league: string, place: Place, onFound: (pri
   }
 
   function drawFilters() {
-    const options = el("div", "options");
-    const about = filters.filter((filter) => filter.option);
-    for (const filter of about) {
-      if (filter.value !== null) options.append(valueButton(filter));
-      else if (filter === unidentified || CHOICE.test(filter.text)) options.append(sameButton(filter));
-      else options.append(el("span", "badge bad", filter.text)); // such as Corrupted
-    }
     // What an unidentified one could have only matters when looking for identified ones.
     const shown = search.possible.length && unidentified?.on ? [] : modifiers;
     const last = unique ? (shown.length ? "Range" : "") : "Tier";
     // In the same order as the item's own card.
-    list.replaceChildren(sectionHeading("Search For", "Min", "Max", last), el("div", "kind first", "Item"), options);
-    for (const isDamage of [false, true]) {
-      const these = filters.filter((filter) => filter.total && (filter.text === "DPS") === isDamage);
+    list.replaceChildren(sectionHeading("Search For", "Min", "Max", last));
+    for (const name of ROWS) {
+      const these = filters.filter((filter) => filter.row === name);
       if (!these.length) continue;
-      const totals = el("div", "options");
-      totals.append(...these.map(valueButton));
-      list.append(el("div", "kind first", isDamage ? "Damage" : "Defences"), totals);
+      // Totals come first in the list, but after what the item is.
+      these.sort((a, b) => Number(a.total) - Number(b.total));
+      const options = el("div", "options");
+      options.append(...these.map((filter) => (filter.value === null ? sameButton(filter) : valueButton(filter))));
+      list.append(el("div", "kind first", name), options);
     }
     for (const [i, filter] of shown.entries()) {
       const last = shown[i - 1];

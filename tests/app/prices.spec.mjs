@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { copy, expect, test } from "./app.mjs";
 import {
   boots,
+  bow,
   currency,
   fracturedBoots,
   hybrid,
@@ -471,6 +472,71 @@ test("a waystone is searched for by its tier", async ({ app: { overlay }, sites 
   await expect(base).toHaveAttribute("aria-pressed", "true");
   expect(sites.queries[0].type).toBe("Waystone (Tier 1)");
   expect(sites.queries[0].stats[0].filters).toEqual([]);
+  // What its modifiers add up to for the map.
+  const pressed = (name) => overlay.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
+  expect(await pressed("Waystone Drop Chance")).toBe("true");
+  expect(await pressed("Pack Size")).toBe("true");
+  expect(await pressed("Revives")).toBe("false");
+  expect(sites.queries[0].filters.map_filters.filters).toEqual({ map_bonus: { min: 10 }, map_packsize: { min: 7 } });
+});
+
+test("a weapon is searched for by its damage, critical hit chance and requirements", async ({
+  app: { overlay },
+  sites,
+}) => {
+  await searchFor(overlay, bow);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  const button = (name) => overlay.getByRole("button", { name, exact: true });
+  const rows = await overlay
+    .locator(".filters .options")
+    .evaluateAll((all) =>
+      all.map((row) => [
+        row.previousElementSibling.textContent,
+        [...row.querySelectorAll("button")].map((b) => b.textContent),
+      ]),
+    );
+  expect(Object.fromEntries(rows)).toMatchObject({
+    Item: ["Ironwood Shortbow", "Rare", "Corrupted", "Desecrated", "Item Level"],
+    Requires: ["Level ≤", "Dex ≤"],
+    Damage: ["Total DPS", "Physical DPS", "Elemental DPS", "Crit", "Attacks per Second"],
+  });
+  for (const [name, on] of Object.entries({
+    Corrupted: true,
+    Desecrated: false,
+    "Level ≤": false,
+    "Total DPS": true,
+    "Physical DPS": false,
+    Crit: true,
+  })) {
+    await expect(button(name)).toHaveAttribute("aria-pressed", String(on));
+  }
+  await button("Corrupted").click();
+  await button("Desecrated").click();
+  await button("Dex ≤").click();
+  // Typing a number includes it, as for the others.
+  await overlay.getByLabel("Maximum: Requires Level").fill("70");
+  await overlay.getByLabel("Maximum: Requires Level").blur();
+  await expect(button("Level ≤")).toHaveAttribute("aria-pressed", "true");
+  await button("Search").click();
+  await expect.poll(() => sites.queries.length).toBe(2);
+  const [before, after] = sites.queries.map(({ filters }) => filters);
+  expect(Object.keys(before.equipment_filters.filters).sort()).toEqual(["crit", "dps"]);
+  expect(before.misc_filters.filters.corrupted).toEqual({ option: "true" });
+  expect(before.req_filters).toBeUndefined();
+  expect(after.misc_filters.filters.corrupted).toBeUndefined();
+  expect(after.misc_filters.filters.desecrated).toEqual({ option: "true" });
+  expect(after.req_filters.filters).toEqual({ lvl: { max: 70 }, dex: { max: 134 } });
+});
+
+test("a unique that isn't corrupted is compared with others like it", async ({ app: { overlay }, sites }) => {
+  await searchFor(overlay, rolledUnique);
+  await expect(overlay.locator(".estimate")).toBeVisible();
+  await overlay.getByRole("button", { name: "Not Corrupted", exact: true }).click();
+  await overlay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect.poll(() => sites.queries.length).toBe(2);
+  const [before, after] = sites.queries.map(({ filters }) => filters.misc_filters?.filters.corrupted);
+  expect(before).toEqual({ option: "false" });
+  expect(after).toBeUndefined();
 });
 
 test("a trial is searched for by its area level and hint", async ({ app: { overlay }, sites }) => {
